@@ -28,6 +28,8 @@ model User {
   email           String     @unique
   payoutTestSubaccount String? @map("payout_test_subaccount")
   payoutSubaccount String? @map("payout_subaccount")
+  authenticators  Authenticator[]
+  zohoSubject     String?    @unique @map("zoho_subject")
   googleSubject   String?    @unique @map("google_subject")
   passwordHash    String     @map("password_hash")
   role            UserRole   @default(USER)
@@ -74,7 +76,21 @@ model AdminAccessInvitation {
   @@map("admin_access_invitations")
 }
 
+model Authenticator {
+  userId String @map("user_id") @db.Uuid
+  staff Boolean
+  sealed String
+  confirmed Boolean @default(false)
+  lastStep BigInt @default(-1) @map("last_step")
+  enrollmentSession String @map("enrollment_session") @db.Uuid
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@id([userId, staff])
+  @@map("authenticators")
+}
+
 model Session {
+  mfaPending Boolean @default(false) @map("mfa_pending")
+  staffSso   Boolean   @default(false) @map("staff_sso")
   id         String    @id @default(uuid(7)) @db.Uuid
   userId     String    @map("user_id") @db.Uuid
   tokenHash  String    @unique @map("token_hash")
@@ -274,6 +290,7 @@ model EventCategory {
 }
 
 model Event {
+  settlements EventSettlement[]
   guestInfo Json @default("{}") @map("guest_info")
   flyer Json?
   id             String  @id @default(uuid(7)) @db.Uuid
@@ -345,6 +362,7 @@ model Event {
   savedBy          SavedEvent[]
   reports          EventReport[]
   ticketTypes      TicketType[]
+  addOns           EventAddOn[]
   registrations    Registration[]
   tickets          Ticket[]
   checkIns         CheckIn[]
@@ -754,7 +772,29 @@ model SubmissionAnswer {
 
 // ─── Registration, tickets, attendance ───────────────────────────────────────
 
+enum TicketDesign {
+  STUDIO
+  BOX_OFFICE
+  BOARDING
+  GALLERY
+}
+
+model EventAddOn {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  eventId   String   @map("event_id") @db.Uuid
+  name      String
+  priceKobo Int      @map("price_kobo")
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  event     Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@index([eventId, isActive])
+  @@map("event_add_ons")
+}
+
 model TicketType {
+  design TicketDesign @default(STUDIO)
+  priceConfirmed Boolean @default(false) @map("price_confirmed")
   priceKobo Int @default(0) @map("price_kobo")
   id          String   @id @default(uuid(7)) @db.Uuid
   eventId     String   @map("event_id") @db.Uuid
@@ -790,7 +830,44 @@ enum CancelledBy {
   SYSTEM
 }
 
+model PayoutDestination {
+  ownerId String @map("owner_id") @db.Uuid
+  mode String
+  recipient String
+  bankName String @map("bank_name")
+  accountName String @map("account_name")
+  lastFour String @map("last_four")
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  @@id([ownerId,mode])
+  @@map("payout_destinations")
+}
+
+model EventSettlement {
+  event Event @relation(fields:[eventId],references:[id])
+  id String @id @default(uuid(7)) @db.Uuid
+  ownerId String @db.Uuid @map("owner_id")
+  eventId String @db.Uuid @map("event_id")
+  mode String
+  reference String @unique
+  recipient String
+  destination String
+  amountKobo Int @map("amount_kobo")
+  state String @default("REVIEW")
+  reviewerId String? @db.Uuid @map("reviewer_id")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  registrations Registration[]
+  @@index([ownerId,createdAt])
+  @@map("event_settlements")
+}
+
 model Registration {
+  addOnItems Json @default("[]") @map("add_on_items")
+  centrallyCollected Boolean @default(false) @map("centrally_collected")
+  feeKobo Int? @map("fee_kobo")
+  disputed Boolean @default(false)
+  settlementId String? @db.Uuid @map("settlement_id")
+  settlement EventSettlement? @relation(fields:[settlementId],references:[id],onDelete:Restrict)
   amountKobo Int? @map("amount_kobo")
   paymentMode String @default("live") @map("payment_mode")
   checkoutSubaccount String? @map("checkout_subaccount")
@@ -1280,4 +1357,27 @@ model HumanChallenge {
   expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
   @@index([expiresAt])
   @@map("human_challenges")
+}
+
+model SupportRequest {
+  id String @id @default(uuid(7)) @db.Uuid
+  reference String @unique
+  kind String
+  topic String
+  name String
+  email String
+  details String
+  eventCode String? @map("event_code")
+  ticketSuffix String? @map("ticket_suffix")
+  paymentReference String? @map("payment_reference")
+  status SupportStatus @default(NEW)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  @@index([status, createdAt])
+  @@map("support_requests")
+}
+
+enum SupportStatus {
+  NEW
+  CONTACTED
+  CLOSED
 }

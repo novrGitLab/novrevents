@@ -1,3 +1,4 @@
+import { addOnItem } from '../tickets/add-ons.js'
 import type { FastifyReply } from 'fastify'
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod'
 import { z } from 'zod'
@@ -19,8 +20,8 @@ import {
 } from '../../lib/http.js'
 import { requireAuth } from '../../middleware/auth.js'
 import { limits } from '../../plugins/rate-limit.js'
-import { ticketTypeSchema } from '../events/event.schemas.js'
-import { renderTicketPdf } from '../tickets/ticket-pdf.js'
+import { ticketDesign, ticketTypeSchema } from '../events/event.schemas.js'
+import { loadTicketArt, renderTicketPdf } from '../tickets/ticket-pdf.js'
 import { ticketQrImage } from '../tickets/ticket-credential.js'
 import * as attendees from './attendee.service.js'
 import * as service from './registration.service.js'
@@ -29,10 +30,11 @@ const registrationSchema = z
   .object({
     id: z.uuid(),
     eventId: z.uuid(),
+    addOnItems: z.array(addOnItem),
     attendeeName: z.string(),
     attendeeEmail: z.string(),
     status: z.enum(['PENDING', 'CONFIRMED', 'DECLINED', 'CANCELLED']),
-    ticketType: z.object({ id: z.uuid(), name: z.string() }),
+    ticketType: z.object({ id: z.uuid(), name: z.string(), design: ticketDesign }),
     ticket: z
       .object({
         id: z.uuid(),
@@ -43,6 +45,7 @@ const registrationSchema = z
       .nullable(),
     checkedInAt: z.date().nullable(),
     submissionId: z.uuid().nullable(),
+    testPaymentVerified: z.boolean(),
     isGuest: z.boolean(),
     cancelledAt: z.date().nullable(),
     cancelledBy: z.enum(['ATTENDEE', 'ORGANIZER', 'SYSTEM']).nullable(),
@@ -65,6 +68,7 @@ const myRegistrationSchema = registrationSchema
       mode: z.enum(['IN_PERSON', 'VIRTUAL', 'HYBRID']),
       status: z.string(),
       organizerName: z.string(),
+      organizerLogoUrl: z.string().nullable(),
       organizerEmail: z.string().nullable(),
       bannerUrl: z.string().nullable(),
       accentColor: z.string().nullable(),
@@ -91,7 +95,8 @@ const registrationParams = z.object({ id: z.uuid(), registrationId: z.uuid() })
 const ticketTypeParams = z.object({ id: z.uuid(), ticketTypeId: z.uuid() })
 const tokenParams = z.object({ token: z.string().min(40).max(120) })
 const ticketTypeBody = z.object({
-  priceKobo: z.number().int().min(0).max(2000000000).default(0),
+  design: ticketDesign.optional(),
+  priceKobo: z.number().int().min(0).max(2000000000).optional(),
   name: requiredText(1, 80),
   description: optionalText(300),
   capacity: z.number().int().min(1).max(1_000_000).nullable().default(null),
@@ -100,7 +105,8 @@ const ticketTypeBody = z.object({
 async function sendTicket(
   reply: FastifyReply,
   registrationId: string,
-  format: 'pdf' | 'png' | 'svg',
+  format: 'pdf' | 'png' | 'svg' | 'pass',
+  layout: 'landscape' | 'portrait',
 ) {
   const ticket = await prisma.ticket.findUnique({ where: { registrationId } })
   if (!ticket) throw notFound('Ticket')
@@ -108,8 +114,16 @@ async function sendTicket(
   void reply
     .header('cache-control', 'private, no-store')
     .header('x-content-type-options', 'nosniff')
+  if (format === 'pass') {
+    const art = await loadTicketArt(ticket.id, layout, true)
+    if (!art) throw notFound('Ticket')
+    return reply
+      .type('image/svg+xml')
+      .header('Content-Security-Policy', "default-src 'none'; img-src data:; sandbox")
+      .send(art.svg)
+  }
   if (format === 'pdf') {
-    const pdf = await renderTicketPdf(ticket.id)
+    const pdf = await renderTicketPdf(ticket.id, { validOnly: true, layout })
     if (!pdf) throw notFound('Ticket')
     return reply
       .header('content-type', 'application/pdf')
@@ -120,7 +134,10 @@ async function sendTicket(
   return reply.header('content-type', format === 'svg' ? 'image/svg+xml' : 'image/png').send(image)
 }
 
-const ticketFormat = z.object({ format: z.enum(['pdf', 'png', 'svg']).default('pdf') })
+const ticketFormat = z.object({
+  format: z.enum(['pdf', 'png', 'svg', 'pass']).default('pdf'),
+  layout: z.enum(['landscape', 'portrait']).default('landscape'),
+})
 
 export const registrationRoutes: FastifyPluginAsyncZod = async (app) => {
   // ─── Organiser: attendees ──────────────────────────────────────────────────
@@ -511,7 +528,7 @@ export const registrationRoutes: FastifyPluginAsyncZod = async (app) => {
     },
     async (request, reply) => {
       await attendees.getMyRegistration(requireAuth(request).userId, request.params.id)
-      return sendTicket(reply, request.params.id, request.query.format)
+      return sendTicket(reply, request.params.id, request.query.format, request.query.layout)
     },
   )
 
@@ -572,6 +589,7 @@ export const registrationRoutes: FastifyPluginAsyncZod = async (app) => {
         reply,
         await attendees.registrationIdForToken(request.params.token),
         request.query.format,
+        request.query.layout,
       ),
   )
 }

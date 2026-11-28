@@ -1,3 +1,4 @@
+import { ticketPriceReady } from '../tickets/pricing.js'
 import { randomUUID } from 'node:crypto'
 import { clientKey, sha256 } from '../../lib/crypto.js'
 import { isUniqueViolation, LOCKING_TX, Prisma, prisma, type Tx } from '../../lib/db.js'
@@ -42,6 +43,7 @@ const formInclude = {
   event: {
     include: {
       ...eventCardInclude,
+      addOns: { where: { isActive: true }, orderBy: {createdAt: 'asc'}, select: {id:true,name:true,priceKobo:true} },
       ticketTypes: { where: { isActive: true }, orderBy: { sortOrder: 'asc' } },
     },
   },
@@ -165,6 +167,7 @@ export async function getPublicForm(slug: string, viewerId: string | null) {
       : null,
     isRegistrationForm: registration,
     requiresApproval: registration && !form.autoAccept,
+    addOns: registration && event ? event.addOns : [],
     ticketTypes:
       registration && event
         ? event.ticketTypes.map((type) => ({
@@ -172,7 +175,8 @@ export async function getPublicForm(slug: string, viewerId: string | null) {
             name: type.name,
             description: type.description,
             priceKobo: type.priceKobo,
-            available: type.capacity === null || type.registeredCount < type.capacity,
+            pricingReady: ticketPriceReady(event.isPaid || event.ticketTypes.some(t=>t.priceKobo > 0),type),
+      available: type.capacity === null || type.registeredCount < type.capacity,
           }))
         : [],
     event:
@@ -238,6 +242,7 @@ export interface SubmitInput {
   idempotencyKey: string
   versionId?: string
   ticketTypeId?: string
+  addOnIds?: string[]
   files: UploadedFormFile[]
 }
 
@@ -543,6 +548,7 @@ export async function submitForm(slug: string, input: SubmitInput, context: Subm
               name: respondentName,
               email: respondentEmail,
               ticketTypeId: input.ticketTypeId,
+              addOnIds: input.addOnIds,
               confirmed: form.autoAccept,
             })
           : null
@@ -619,6 +625,7 @@ async function registerAttendee(
     userId: string | null
     name: string | null
     email: string | null
+    addOnIds?: string[]
     ticketTypeId: string | undefined
     confirmed: boolean
   },
@@ -645,6 +652,7 @@ async function registerAttendee(
   const { registration } = await createRegistration(tx, {
     event,
     ticketType,
+    addOnIds: input.addOnIds,
     submissionId: input.submissionId,
     userId: input.userId,
     attendeeName: input.name,

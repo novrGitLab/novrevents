@@ -13,7 +13,7 @@ export function EventFlyer({ data }: { data: FlyerData }) {
   return (
     <article className={'flyer flyer-' + data.style} aria-label="Event flyer">
       {data.photograph !== 'none' && <div className="flyer-art"><EditorialPhoto name={data.photograph} sizes="(max-width: 720px) 90vw, 560px" alt="" /></div>}
-      <div className="flyer-signature">NOVR EVENTS</div>
+      <div className="flyer-signature">NovrEvents</div>
       <div className="flyer-heading">
         <h2>{data.headline}</h2>
         {data.note && <p>{data.note}</p>}

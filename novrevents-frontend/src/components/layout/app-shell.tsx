@@ -192,19 +192,21 @@ export function AppShell({
   /** Up to four destinations for the phone bottom bar. Without them, phones get a menu button. */
   mobileTabs?: NavItem[]
 }) {
-  const { user, isLoading, isAuthenticated } = useSession()
+  const { data: session, user, isLoading, isAuthenticated } = useSession()
   const router = useRouter()
   const pathname = usePathname()
   const [open, setOpen] = React.useState(false)
 
   React.useEffect(() => {
     if (isLoading) return
-    if (!isAuthenticated)
+    if (session?.mfaRequired) router.replace('/auth/authenticator')
+    else if (!isAuthenticated)
       router.replace(
         `${requireAdmin ? '/admin/auth/login' : '/auth/login'}?next=${encodeURIComponent(pathname)}`,
       )
-    else if (requireAdmin && user?.role !== 'ADMIN') router.replace('/dashboard')
-  }, [isLoading, isAuthenticated, requireAdmin, user, router, pathname])
+    else if (requireAdmin && user?.role !== 'ADMIN') router.replace('/admin/auth/login')
+    else if (!requireAdmin && user?.role === 'ADMIN') router.replace('/admin')
+  }, [session?.mfaRequired, isLoading, isAuthenticated, requireAdmin, user, router, pathname])
 
   if (isLoading || !isAuthenticated || (requireAdmin && user?.role !== 'ADMIN')) {
     return (

@@ -61,7 +61,7 @@ export default function AdminDashboardPage() {
     <>
       <PageHeader
         title="Platform overview"
-        description="Accounts, events and activity across every organiser on NOVR Events."
+        description="Accounts, events and activity across every organiser on NovrEvents."
       />
 
       {moderation > 0 && (

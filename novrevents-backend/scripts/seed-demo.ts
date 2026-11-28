@@ -10,6 +10,7 @@
 // Records are created through the real services (forms engine, registration, check-in, certificates),
 // so capacity counters, tickets, QR codes and metrics are genuine. Only timestamps are moved into the
 // past afterwards so the trends look like a real sign-up period.
+import { seedDemoOrganizationLogos } from './demo-organization-logos.js'
 import { randomUUID } from 'node:crypto'
 import { env } from '../src/config/env.js'
 import { hashPassword } from '../src/lib/crypto.js'
@@ -381,6 +382,8 @@ const orgs = {
     'Network for women in security across Africa. Fictional demo organisation.',
   ),
 }
+await seedDemoOrganizationLogos(orgs)
+
 
 const categoryId = async (slug: string) =>
   (await prisma.eventCategory.findUniqueOrThrow({ where: { slug }, select: { id: true } })).id
@@ -1251,7 +1254,7 @@ Sessions are held under the Chatham House rule. Lunch is included.`,
   country: 'Nigeria',
   capacity: 120,
   isPaid: true,
-  priceInfo: '₦45,000 per delegate. An invoice is sent after registration.',
+  priceInfo: '₦45,000 per delegate. Pay online during registration.',
 })
 await publish('amara', grc.id, 10)
 const grcForm = await buildForm(
@@ -1260,21 +1263,11 @@ const grcForm = await buildForm(
     eventId: grc.id,
     purpose: 'REGISTRATION',
     title: 'Delegate registration',
-    description: 'An invoice is sent to the email you provide.',
+    description: 'Complete your details and pay online to reserve a delegate ticket.',
   },
   registrationDefinition([field('job_title', 'SHORT_TEXT', 'Job title', { required: true })]),
 )
-await registerGuests(grcForm.slug, 41, () => ({
-  job_title: pick([
-    'Chief Risk Officer',
-    'Head of Compliance',
-    'Internal Auditor',
-    'Board Member',
-    'CISO',
-    'Risk Analyst',
-  ]),
-}))
-await spreadTimestamps(grcForm.id, new Date(Date.now() - 9 * DAY), new Date(Date.now() - 5 * HOUR))
+await prisma.ticketType.updateMany({where:{eventId:grc.id,name:'General Admission'},data:{priceKobo:4500000,priceConfirmed:true}})
 await seedTraffic(grc.id, grcForm.id, 41, new Date(Date.now() - 10 * DAY), new Date())
 
 // 7 ── Offensive Security Lab (nearly full) ────────────────────────────────────

@@ -9,7 +9,7 @@ import { PageHeader, Pagination, useConfirm } from '@/components/common'
 import { EmptyState, ErrorState, LoadingState } from '@/components/states'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Input, NativeSelect } from '@/components/ui/input'
+import { Input, Select } from '@/components/ui/input'
 import { PayoutAccount } from '@/components/admin/payout-account'
 import { Avatar } from '@/components/ui/primitives'
 import { useSession } from '@/hooks/use-session'
@@ -44,7 +44,7 @@ export default function AdminUsersPage() {
         description={
           query.data
             ? `${query.data.total} account${query.data.total === 1 ? '' : 's'}. Suspended people cannot sign in and their public events are hidden.`
-            : 'Every account on NOVR Events.'
+            : 'Every account on NovrEvents.'
         }
       />
       <div className="mb-4 flex flex-col gap-2 sm:flex-row">
@@ -74,7 +74,7 @@ export default function AdminUsersPage() {
             Search
           </Button>
         </form>
-        <NativeSelect
+        <Select
           aria-label="Status"
           className="sm:w-40"
           value={status}
@@ -86,7 +86,7 @@ export default function AdminUsersPage() {
           <option value="">All users</option>
           <option value="ACTIVE">Active</option>
           <option value="SUSPENDED">Suspended</option>
-        </NativeSelect>
+        </Select>
       </div>
       {query.isPending ? (
         <LoadingState rows={5} />
@@ -217,10 +217,10 @@ export default function AdminUsersPage() {
                               title:
                                 user.role === 'ADMIN'
                                   ? `Remove admin access from ${user.displayName}?`
-                                  : `Make ${user.displayName} an administrator?`,
+                                  : `Invite ${user.displayName} to the staff portal?`,
                               description:
                                 'Administrators can moderate events, suspend users and change platform settings.',
-                              confirmLabel: user.role === 'ADMIN' ? 'Remove admin' : 'Make admin',
+                              confirmLabel: user.role === 'ADMIN' ? 'Remove admin' : 'Invite to staff portal',
                             },
                             async () => {
                               try {
@@ -239,7 +239,7 @@ export default function AdminUsersPage() {
                           )
                         }
                       >
-                        {user.role === 'ADMIN' ? 'Remove admin' : 'Make admin'}
+                        {user.role === 'ADMIN' ? 'Remove admin' : 'Invite to staff portal'}
                       </Button>
                     </>
                   )}

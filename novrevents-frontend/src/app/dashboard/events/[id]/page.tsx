@@ -37,7 +37,7 @@ export default function EventOverviewPage() {
   return (
     <div className="space-y-6">
       {event.moderationStatus === 'REMOVED' && (
-        <Notice tone="error" title="Removed by NOVR Events moderators">
+        <Notice tone="error" title="Removed by NovrEvents moderators">
           {event.moderationNote ?? 'This event is hidden from the public and cannot be republished.'}
         </Notice>
       )}
@@ -159,7 +159,7 @@ export default function EventOverviewPage() {
               ? 'Private: only people with the private link can open this event.'
               : event.visibility === 'UNLISTED'
                 ? 'Unlisted: not in the directory, but anyone with the link can view it.'
-                : 'Public: listed in the NOVR Events directory.'}
+                : 'Public: listed in the NovrEvents directory.'}
           </p>
           <div className="space-y-3">
             <CopyField label="Event link" value={event.publicUrl} />

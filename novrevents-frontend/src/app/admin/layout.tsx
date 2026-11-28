@@ -13,14 +13,12 @@ const groups: NavGroup[] = [
       { href: '/admin/reports', label: 'Reports', icon: Flag },
       { href: '/admin/organizations', label: 'Organizations', icon: Building2 },
       { href: '/admin/audit-logs', label: 'Audit logs', icon: ScrollText },
+      { href: '/admin/settlement', label: 'Settlement', icon: ClipboardList },
       { href: '/admin/payments', label: 'Ticket payments', icon: ClipboardList },
+      { href: '/admin/support', label: 'Help desk', icon: ScrollText },
       { href: '/admin/planning', label: 'Planning requests', icon: ScrollText },
       { href: '/admin/settings', label: 'Configuration', icon: Settings },
     ],
-  },
-  {
-    label: 'Workspace',
-    items: [{ href: '/dashboard', label: 'My dashboard', icon: LayoutDashboard, exact: true }],
   },
 ]
 

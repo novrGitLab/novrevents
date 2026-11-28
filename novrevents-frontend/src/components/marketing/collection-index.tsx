@@ -15,18 +15,19 @@ const notes = {
 
 export function CollectionIndex() {
   const [active, setActive] = useState(0)
-  const guide = guides[active]
   return (
     <section className="spread occasion-index" aria-labelledby="guide-heading">
       <header>
         <h2 className="spread-heading" id="guide-heading">
           Pick an <em>occasion.</em>
         </h2>
-        <p>Field guides for guests and hosts.</p>
       </header>
       <div className="occasion-layout">
         <div className="occasion-print" aria-hidden="true">
-          <EditorialPhoto key={guide.image} name={guide.image} alt="" sizes="(min-width: 721px) 42vw, 0px" />
+          {guides.map((guide, index) => (
+            <EditorialPhoto key={guide.image} name={guide.image} alt="" sizes="(min-width: 721px) 42vw, 1px"
+              className={index === active ? 'occasion-current' : undefined} />
+          ))}
         </div>
         <div className="occasion-list">
           {guides.map((item, i) => (

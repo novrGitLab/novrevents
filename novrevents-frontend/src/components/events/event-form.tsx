@@ -1,4 +1,6 @@
 'use client'
+import { EventPrice } from '@/components/events/event-price'
+
 
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQuery } from '@tanstack/react-query'
@@ -11,7 +13,7 @@ import { Field, fieldAria } from '@/components/common'
 import { Notice } from '@/components/states'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
-import { Input, NativeSelect, Textarea } from '@/components/ui/input'
+import { Input, Select, Textarea } from '@/components/ui/input'
 import { api, unwrap, type Schema } from '@/lib/api/client'
 import { applyFieldErrors, errorMessage } from '@/lib/api/errors'
 import { keys } from '@/lib/api/keys'
@@ -70,11 +72,9 @@ function CardPreview({ values }: { values: Partial<Omit<Values, 'guestInfo'>> })
           {values.summary && (
             <p className="text-muted-foreground mt-2 line-clamp-2 text-[13px]">{values.summary}</p>
           )}
-          <div className="mt-3 flex items-center justify-between gap-2 border-t pt-3 text-[13px]">
+          <div className="mt-3 grid gap-2 border-t pt-3 text-[13px]">
             <span className="text-muted-foreground truncate">{place}</span>
-            <span className="text-primary shrink-0 font-medium">
-              {values.isPaid ? values.priceInfo || 'Paid' : 'Free'}
-            </span>
+            <EventPrice isPaid={!!values.isPaid} priceInfo={values.priceInfo} />
           </div>
           <p className="text-muted-foreground mt-2 truncate text-[13px]">
             By {values.organizerName || 'organiser name'}
@@ -309,7 +309,7 @@ export function EventForm({
                   description="Cybersecurity topics also list the event in cybersecurity discovery."
                   error={err('categoryId')}
                 >
-                  <NativeSelect key={categories.data ? 'loaded' : 'loading'} {...reg('categoryId')}>
+                  <Select key={categories.data ? 'loaded' : 'loading'} {...reg('categoryId')}>
                     <option value="">Choose…</option>
                     {categoryGroups.general.length > 0 && (
                       <optgroup label="General">
@@ -329,25 +329,25 @@ export function EventForm({
                         ))}
                       </optgroup>
                     )}
-                  </NativeSelect>
+                  </Select>
                 </Field>
                 <Field label="Event type" htmlFor="eventType">
-                  <NativeSelect {...reg('eventType')}>
+                  <Select {...reg('eventType')}>
                     {Object.entries(EVENT_TYPE_LABELS).map(([value, label]) => (
                       <option key={value} value={value}>
                         {label}
                       </option>
                     ))}
-                  </NativeSelect>
+                  </Select>
                 </Field>
                 <Field label="Format" htmlFor="mode">
-                  <NativeSelect {...reg('mode')}>
+                  <Select {...reg('mode')}>
                     {Object.entries(EVENT_MODE_LABELS).map(([value, label]) => (
                       <option key={value} value={value}>
                         {label}
                       </option>
                     ))}
-                  </NativeSelect>
+                  </Select>
                 </Field>
               </div>
             </CardContent>
@@ -363,13 +363,13 @@ export function EventForm({
                 htmlFor="timezone"
                 description="Times below are in this timezone, and attendees see them in it too."
               >
-                <NativeSelect {...reg('timezone', true)}>
+                <Select {...reg('timezone', true)}>
                   {TIMEZONES.map((zone) => (
                     <option key={zone} value={zone}>
                       {zone}
                     </option>
                   ))}
-                </NativeSelect>
+                </Select>
               </Field>
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field label={`Starts (${timezone})`} htmlFor="startsAt" required error={err('startsAt')}>
@@ -462,13 +462,13 @@ export function EventForm({
                 </Field>
               )}
               <Field label="Visibility" htmlFor="visibility">
-                <NativeSelect {...reg('visibility')}>
+                <Select {...reg('visibility')}>
                   {Object.entries(VISIBILITY_LABELS).map(([value, label]) => (
                     <option key={value} value={value}>
                       {label}
                     </option>
                   ))}
-                </NativeSelect>
+                </Select>
               </Field>
             </CardContent>
           </Card>
@@ -487,7 +487,7 @@ export function EventForm({
                   htmlFor="organizationId"
                   description="Optional. Share management with a team."
                 >
-                  <NativeSelect
+                  <Select
                     {...reg('organizationId', true)}
                     disabled={event !== undefined && event.role !== 'OWNER' && event.role !== 'ORG_ADMIN'}
                   >
@@ -497,7 +497,7 @@ export function EventForm({
                         {org.name}
                       </option>
                     ))}
-                  </NativeSelect>
+                  </Select>
                 </Field>
                 <div className="space-y-2 sm:col-span-2">
                   <Field

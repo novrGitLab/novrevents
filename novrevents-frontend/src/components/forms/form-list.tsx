@@ -19,7 +19,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { Input, NativeSelect, Textarea } from '@/components/ui/input'
+import { Input, Select, Textarea } from '@/components/ui/input'
 import { api, unwrap } from '@/lib/api/client'
 import { errorMessage } from '@/lib/api/errors'
 import { keys } from '@/lib/api/keys'
@@ -86,7 +86,7 @@ export function FormList({
           <label htmlFor="purpose-filter" className="text-muted-foreground text-sm">
             Type
           </label>
-          <NativeSelect
+          <Select
             id="purpose-filter"
             className="w-56"
             value={purpose}
@@ -101,7 +101,7 @@ export function FormList({
                 {label}
               </option>
             ))}
-          </NativeSelect>
+          </Select>
         </div>
         <Button onClick={() => setOpen(true)}>
           <Plus /> New form
@@ -246,7 +246,7 @@ export function CreateFormDialog({
           }}
         >
           <Field label="Form type" htmlFor="form-purpose">
-            <NativeSelect
+            <Select
               id="form-purpose"
               value={purpose}
               onChange={(event) => setPurpose(event.target.value as Purpose)}
@@ -256,7 +256,7 @@ export function CreateFormDialog({
                   {FORM_PURPOSE_LABELS[value]}
                 </option>
               ))}
-            </NativeSelect>
+            </Select>
           </Field>
           {purpose === 'REGISTRATION' && (
             <p className="text-muted-foreground text-xs">

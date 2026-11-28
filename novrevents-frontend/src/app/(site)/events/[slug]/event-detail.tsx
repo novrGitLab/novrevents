@@ -1,11 +1,13 @@
 'use client'
+import { CalendarAction } from '@/components/events/calendar-action'
+import { SaveEventButton } from '@/components/events/save-event'
+import { EventPrice } from '@/components/events/event-price'
+
 
 import { GuestInformation } from '@/components/events/guest-information'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import {
   ArrowRight,
-  Bookmark,
-  BookmarkCheck,
   Flag,
   Globe,
   Mail,
@@ -18,7 +20,7 @@ import {
   Users,
 } from '@/components/ui/icons'
 import Link from 'next/link'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { useSearchParams } from 'next/navigation'
 import * as React from 'react'
 import { toast } from 'sonner'
 import { Field } from '@/components/common'
@@ -35,7 +37,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { Input, NativeSelect, Textarea } from '@/components/ui/input'
+import { Input, Select, Textarea } from '@/components/ui/input'
 import { Avatar } from '@/components/ui/primitives'
 import { useSession } from '@/hooks/use-session'
 import { api, unwrap, type Schema } from '@/lib/api/client'
@@ -376,16 +378,14 @@ function RegistrationPanel({ event }: { event: EventDetailData }) {
   const { registration, viewer } = event
   return (
     <div className="bg-card rounded-lg border shadow-xs">
-      <div className="flex items-start justify-between gap-3 border-b px-5 py-4">
+      <div className="grid gap-2 border-b px-5 py-4">
         <div>
           <h2 className="text-headline-sm">Registration</h2>
           <p className="text-muted-foreground mt-0.5 text-[13px]">
             {registration.requiresApproval ? 'Reviewed by the organiser' : 'Confirmed straight away'}
           </p>
         </div>
-        <span className="bg-brand-soft text-brand-text rounded-sm px-2 py-0.5 text-xs font-medium">
-          {event.isPaid ? (event.priceInfo ?? 'Paid') : 'Free'}
-        </span>
+        <EventPrice {...event} />
       </div>
       <div className="space-y-4 p-5">
         {event.ticketTypes.length > 0 && (
@@ -397,8 +397,8 @@ function RegistrationPanel({ event }: { event: EventDetailData }) {
               >
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-sm font-medium">{ticketType.name}{ticketType.priceKobo > 0 && <span className="ml-2 tabular-nums">{new Intl.NumberFormat('en-NG',{style:'currency',currency:'NGN'}).format(ticketType.priceKobo / 100)}</span>}</p>
-                  {!ticketType.available && (
-                    <span className="text-muted-foreground text-xs">Unavailable</span>
+                  {(!ticketType.available || !ticketType.pricingReady) && (
+                    <span className="text-muted-foreground text-xs">{ticketType.pricingReady ? 'Unavailable' : 'Pricing pending'}</span>
                   )}
                 </div>
                 {ticketType.description && (
@@ -435,11 +435,13 @@ function RegistrationPanel({ event }: { event: EventDetailData }) {
               ? 'The organiser is reviewing registrations. You’ll get an email with your ticket if approved.'
               : 'The organiser is reviewing registrations. If approved, your ticket appears in My tickets.'}
           </Notice>
+        ) : event.ticketTypes.length > 0 && event.ticketTypes.every(t => !t.pricingReady) ? (
+          <Notice tone="info">Ticket prices are being set. Check back before booking.</Notice>
         ) : registration.open && registration.formSlug ? (
           <div className="space-y-3">
             <Button asChild size="lg" className="w-full">
               <Link href={`/f/${registration.formSlug}`}>
-                {registration.requiresApproval ? 'Request a place' : 'Register'} <ArrowRight />
+                {event.ticketTypes.some(t => t.priceKobo > 0) ? 'Get tickets' : registration.requiresApproval ? 'Request a place' : 'Register'} <ArrowRight />
               </Link>
             </Button>
             <p className="text-muted-foreground text-center text-xs">
@@ -548,27 +550,7 @@ function groupSessions(event: EventDetailData) {
 }
 
 function EventActions({ event, accessKey }: { event: EventDetailData; accessKey?: string }) {
-  const { isAuthenticated } = useSession()
-  const router = useRouter()
-  const queryClient = useQueryClient()
   const [reportOpen, setReportOpen] = React.useState(false)
-
-  const save = useMutation({
-    mutationFn: async (saved: boolean) =>
-      saved
-        ? unwrap(api.DELETE('/api/v1/public/events/{slug}/save', { params: { path: { slug: event.slug } } }))
-        : unwrap(
-            api.PUT('/api/v1/public/events/{slug}/save', {
-              params: { path: { slug: event.slug }, query: { key: accessKey } },
-            }),
-          ),
-    onSuccess: async (result) => {
-      toast.success(result.saved ? 'Saved to your events' : 'Removed from saved events')
-      await queryClient.invalidateQueries({ queryKey: ['public-event', event.slug] })
-      await queryClient.invalidateQueries({ queryKey: ['saved-events'] })
-    },
-    onError: (error) => toast.error(errorMessage(error)),
-  })
 
   const share = async () => {
     const url = `${window.location.origin}/events/${event.slug}${accessKey ? `?key=${encodeURIComponent(accessKey)}` : ''}`
@@ -582,30 +564,11 @@ function EventActions({ event, accessKey }: { event: EventDetailData; accessKey?
 
   return (
     <div className="flex flex-wrap gap-2">
-      <Button
-        variant="outline"
-        size="sm"
-        onClick={() =>
-          isAuthenticated
-            ? save.mutate(event.viewer.isSaved)
-            : router.push(`/auth/login?next=/events/${event.slug}`)
-        }
-        loading={save.isPending}
-        aria-pressed={event.viewer.isSaved}
-      >
-        {event.viewer.isSaved ? <BookmarkCheck /> : <Bookmark />} {event.viewer.isSaved ? 'Saved' : 'Save'}
-      </Button>
+      <SaveEventButton event={event} saved={event.viewer.isSaved} labelled accessKey={accessKey} />
       <Button variant="outline" size="sm" onClick={() => void share()}>
         <Share2 /> Share
       </Button>
-      <Button asChild variant="outline" size="sm">
-        <a
-          href={`/api/v1/public/events/${event.slug}/calendar.ics${accessKey ? `?key=${encodeURIComponent(accessKey)}` : ''}`}
-          download
-        >
-          <CalendarPlus /> Add to calendar
-        </a>
-      </Button>
+      <CalendarAction event={event} accessKey={accessKey} />
       {!event.viewer.canManage && (
         <Button variant="ghost" size="sm" onClick={() => setReportOpen(true)}>
           <Flag /> Report
@@ -660,7 +623,7 @@ function ReportDialog({
         <DialogHeader>
           <DialogTitle>Report this event</DialogTitle>
           <DialogDescription>
-            Reports are reviewed by NOVR Events moderators. The organiser does not see who reported.
+            Reports are reviewed by NovrEvents moderators. The organiser does not see who reported.
           </DialogDescription>
         </DialogHeader>
         <form
@@ -671,7 +634,7 @@ function ReportDialog({
           }}
         >
           <Field label="Reason" htmlFor="report-reason" required>
-            <NativeSelect
+            <Select
               id="report-reason"
               value={reason}
               onChange={(changeEvent) => setReason(changeEvent.target.value as keyof typeof REPORT_REASONS)}
@@ -681,7 +644,7 @@ function ReportDialog({
                   {label}
                 </option>
               ))}
-            </NativeSelect>
+            </Select>
           </Field>
           <Field
             label="Details"

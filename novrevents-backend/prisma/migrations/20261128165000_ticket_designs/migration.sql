@@ -1,0 +1,2 @@
+CREATE TYPE "TicketDesign" AS ENUM ('STUDIO', 'BOX_OFFICE', 'BOARDING', 'GALLERY');
+ALTER TABLE "ticket_types" ADD COLUMN "design" "TicketDesign" NOT NULL DEFAULT 'STUDIO';

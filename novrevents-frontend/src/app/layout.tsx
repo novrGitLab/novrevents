@@ -7,6 +7,8 @@ import './globals.css'
 import './editorial.css'
 import './home.css'
 import './workspace.css'
+import 'react-day-picker/style.css'
+import './tickets.css'
 import { ScrollActivity } from '@/components/layout/scroll-activity'
 import { siteUrl } from '@/lib/site'
 import { Providers } from './providers'
@@ -19,6 +21,7 @@ export const metadata: Metadata = {
   title: { default: 'NovrEvents — Discover and organise events', template: '%s · NovrEvents' },
   description,
   applicationName: 'NovrEvents',
+  icons: { icon: '/brand/ticket-icon.png', apple: '/brand/ticket-icon.png' },
   creator: 'Cybernovr',
   publisher: 'Cybernovr',
   openGraph: {

@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { api, unwrap } from '@/lib/api/client'
 import { PageHeader, Pagination } from '@/components/common'
 import { LoadingState, ErrorState } from '@/components/states'
-import { NativeSelect } from '@/components/ui/input'
+import { Select } from '@/components/ui/input'
 
 export default function PaymentsPage() {
   const [page, setPage] = useState(1)
@@ -20,7 +20,7 @@ export default function PaymentsPage() {
         title="Ticket payments"
         description="Verified charges and payments that need a settlement decision."
       />
-      <NativeSelect
+      <Select
         aria-label="Payment status"
         value={outcome}
         onChange={(e) => {
@@ -30,7 +30,7 @@ export default function PaymentsPage() {
       >
         <option value="RECONCILE">Needs reconciliation</option>
         <option value="PAID">Ticket issued</option>
-      </NativeSelect>
+      </Select>
       {query.isPending ? (
         <LoadingState />
       ) : query.isError ? (

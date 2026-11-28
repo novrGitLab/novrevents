@@ -5,7 +5,7 @@ import { env } from '../../config/env.js'
 import { prisma } from '../db.js'
 import { EmailSendError, type OutgoingEmail } from './provider.js'
 
-export const senderAddress = 'dev.sheriff.fe@gmail.com'
+export const senderAddress = 'cybernovr@gmail.com'
 export const sendScope = 'https://www.googleapis.com/auth/gmail.send'
 const composer = nodemailer.createTransport({
   streamTransport: true,
@@ -45,7 +45,7 @@ export async function senderStatus() {
 }
 export async function emailAvailability() {
   const emailDelivery = env.JOBS_ENABLED && (env.EMAIL_DRIVER !== 'log' || (await senderStatus()).connected)
-  return { emailDelivery, accountEmail: env.NODE_ENV !== 'production' || emailDelivery }
+  return { emailDelivery, accountEmail: env.NODE_ENV === 'test' || emailDelivery }
 }
 
 async function deliver(token: string, email: OutgoingEmail) {

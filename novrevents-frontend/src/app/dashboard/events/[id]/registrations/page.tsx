@@ -7,12 +7,15 @@ import { toast } from 'sonner'
 import { Field, Pagination, useConfirm } from '@/components/common'
 import { canManage, useManagedEvent } from '@/components/events/event-context'
 import { REGISTRATION_STATUS_VARIANT } from '@/components/events/labels'
+import { AddOnEditor } from '@/components/tickets/add-on-editor'
+import { PriceEditor } from '@/components/tickets/price-editor'
+import { EditTicketDesign, TicketDesignPicker, type TicketDesign } from '@/components/tickets/design-picker'
 import { AttendeeDrawer, type AttendeeAction } from '@/components/registrations/attendee-drawer'
 import { EmptyState, ErrorState, LoadingState } from '@/components/states'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Input, NativeSelect } from '@/components/ui/input'
+import { Input, Select } from '@/components/ui/input'
 import { Avatar, Switch } from '@/components/ui/primitives'
 import { api, toQuery, unwrap } from '@/lib/api/client'
 import { errorMessage } from '@/lib/api/errors'
@@ -193,7 +196,7 @@ export default function RegistrationsPage() {
               </Button>
             </form>
             <div className="flex flex-wrap gap-2">
-              <NativeSelect
+              <Select
                 aria-label="Status"
                 className="w-36"
                 value={status}
@@ -207,8 +210,8 @@ export default function RegistrationsPage() {
                 <option value="PENDING">Pending</option>
                 <option value="DECLINED">Declined</option>
                 <option value="CANCELLED">Cancelled</option>
-              </NativeSelect>
-              <NativeSelect
+              </Select>
+              <Select
                 aria-label="Check-in"
                 className="w-44"
                 value={checkedIn}
@@ -220,9 +223,9 @@ export default function RegistrationsPage() {
                 <option value="">Checked in or not</option>
                 <option value="yes">Checked in</option>
                 <option value="no">Not checked in</option>
-              </NativeSelect>
+              </Select>
               {(ticketTypes.data?.items.length ?? 0) > 1 && (
-                <NativeSelect
+                <Select
                   aria-label="Ticket type"
                   className="w-40"
                   value={ticketTypeId}
@@ -237,9 +240,9 @@ export default function RegistrationsPage() {
                       {type.name}
                     </option>
                   ))}
-                </NativeSelect>
+                </Select>
               )}
-              <NativeSelect
+              <Select
                 aria-label="Sort"
                 className="w-32"
                 value={sort}
@@ -248,7 +251,7 @@ export default function RegistrationsPage() {
                 <option value="newest">Newest</option>
                 <option value="oldest">Oldest</option>
                 <option value="name">Name</option>
-              </NativeSelect>
+              </Select>
             </div>
           </div>
           {list.isPending ? (
@@ -308,8 +311,8 @@ export default function RegistrationsPage() {
                         </td>
                         <td className="p-3">
                           <div className="flex flex-wrap gap-1">
-                            <Badge variant={REGISTRATION_STATUS_VARIANT[registration.status]}>
-                              {enumLabel(registration.status)}
+                            <Badge variant={registration.testPaymentVerified ? 'secondary' : REGISTRATION_STATUS_VARIANT[registration.status]}>
+                              {registration.testPaymentVerified ? 'Test payment verified' : enumLabel(registration.status)}
                             </Badge>
                             {registration.checkedInAt && (
                               <Badge
@@ -389,17 +392,19 @@ export default function RegistrationsPage() {
         onAction={onDrawerAction}
         busy={act.isPending}
       />
-      {manage && <TicketTypes eventId={event.id} />}
+      {manage && <><TicketTypes eventId={event.id} paidEvent={event.isPaid} /><AddOnEditor eventId={event.id}/></>}
       {dialog}
     </div>
   )
 }
 
-function TicketTypes({ eventId }: { eventId: string }) {
+function TicketTypes({ eventId, paidEvent }: { eventId: string; paidEvent:boolean }) {
   const queryClient = useQueryClient()
   const [name, setName] = React.useState('')
   const [capacity, setCapacity] = React.useState('')
+  const [paid,setPaid] = React.useState(paidEvent)
   const [price,setPrice] = React.useState('')
+  const [design, setDesign] = React.useState<TicketDesign>('STUDIO')
   const [description, setDescription] = React.useState('')
   const queryKey = keys.eventPart(eventId, 'ticket-types')
   const query = useQuery({
@@ -412,19 +417,21 @@ function TicketTypes({ eventId }: { eventId: string }) {
       unwrap(
         api.POST('/api/v1/events/{id}/ticket-types', {
           params: { path: { id: eventId } },
-          body: { name, priceKobo: Math.round(Number(price || 0)*100), description: description || null, capacity: capacity ? Number(capacity) : null },
+          body: { name, design, priceKobo: paid ? Math.round(Number(price)*100) : 0, description: description || null, capacity: capacity ? Number(capacity) : null },
         }),
       ),
     onSuccess: async () => {
       setName('')
       setCapacity('')
+      setPaid(paidEvent)
       setPrice('')
+      setDesign('STUDIO')
       setDescription('')
       await refresh()
     },
     onError: (error) => toast.error(errorMessage(error)),
   })
-  const patch = async (ticketTypeId: string, body: { isActive?: boolean; capacity?: number | null }) => {
+  const patch = async (ticketTypeId: string, body: { isActive?: boolean; capacity?: number | null; design?: TicketDesign; priceKobo?:number }) => {
     try {
       await unwrap(
         api.PATCH('/api/v1/events/{id}/ticket-types/{ticketTypeId}', {
@@ -433,8 +440,10 @@ function TicketTypes({ eventId }: { eventId: string }) {
         }),
       )
       await refresh()
+      return true
     } catch (error) {
       toast.error(errorMessage(error))
+      return false
     }
   }
 
@@ -492,12 +501,14 @@ function TicketTypes({ eventId }: { eventId: string }) {
                 >
                   <Trash2 />
                 </Button>
+                <PriceEditor id={type.id} initial={type.priceKobo} save={priceKobo => patch(type.id, {priceKobo})} />
+                <EditTicketDesign initial={type.design} ticketName={type.name} save={design => patch(type.id, { design })} />
               </li>
             ))}
           </ul>
         )}
         <form
-          className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_110px_100px_auto] sm:items-end"
+          className="ticket-type-compose grid gap-4 sm:grid-cols-2"
           onSubmit={(formEvent) => {
             formEvent.preventDefault()
             create.mutate()
@@ -521,7 +532,8 @@ function TicketTypes({ eventId }: { eventId: string }) {
               maxLength={300}
             />
           </Field>
-          <Field label="Online price (NGN)" htmlFor="tt-price"><Input id="tt-price" type="number" min="0" max="20000000" step="0.01" value={price} onChange={e=>setPrice(e.target.value)} /></Field>
+          <Field label="Admission" htmlFor="tt-admission"><Select id="tt-admission" value={paid?'paid':'free'} onChange={e=>setPaid(e.target.value==='paid')}><option value="free">Free ticket</option><option value="paid">Paid ticket</option></Select></Field>
+          {paid && <Field label="Online price (NGN)" htmlFor="tt-price" required><Input id="tt-price" type="number" min="0.01" max="20000000" step="0.01" required value={price} onChange={e=>setPrice(e.target.value)}/></Field>}
           <Field label="Capacity" htmlFor="tt-capacity">
             <Input
               id="tt-capacity"
@@ -531,8 +543,9 @@ function TicketTypes({ eventId }: { eventId: string }) {
               placeholder="No limit"
             />
           </Field>
-          <Button type="submit" loading={create.isPending}>
-            <Plus /> Add
+          <div className="sm:col-span-2"><TicketDesignPicker value={design} onChange={setDesign} /></div>
+          <Button type="submit" className="w-fit" loading={create.isPending}>
+            <Plus /> Add ticket type
           </Button>
         </form>
       </CardContent>

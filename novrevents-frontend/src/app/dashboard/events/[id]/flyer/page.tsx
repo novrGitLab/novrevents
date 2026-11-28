@@ -6,7 +6,7 @@ import { useManagedEvent } from '@/components/events/event-context'
 import { EventFlyer, flyerStyles, type FlyerData } from '@/components/events/flyer'
 import { Field } from '@/components/common'
 import { Button } from '@/components/ui/button'
-import { Input, NativeSelect, Textarea } from '@/components/ui/input'
+import { Input, Select, Textarea } from '@/components/ui/input'
 import { api, ensureCsrfToken, unwrap } from '@/lib/api/client'
 import { errorMessage } from '@/lib/api/errors'
 
@@ -59,7 +59,7 @@ function Editor({ initial }: { initial: FlyerData }) {
           }}
         >
           <Field label="Template" htmlFor="template">
-            <NativeSelect
+            <Select
               id="template"
               value={draft.style}
               onChange={(e) => setDraft({ ...draft, style: e.target.value as FlyerData['style'] })}
@@ -69,11 +69,11 @@ function Editor({ initial }: { initial: FlyerData }) {
                   {label}
                 </option>
               ))}
-            </NativeSelect>
+            </Select>
           </Field>
-          <Field label="Photography" htmlFor="flyer-photo"><NativeSelect id="flyer-photo" value={draft.photograph} onChange={(e)=>setDraft({...draft,photograph:e.target.value as FlyerData['photograph']})}>
+          <Field label="Photography" htmlFor="flyer-photo"><Select id="flyer-photo" value={draft.photograph} onChange={(e)=>setDraft({...draft,photograph:e.target.value as FlyerData['photograph']})}>
             {Object.entries({none:'Type only',opening:'Live music',culture:'Gallery opening',workshop:'Print workshop',cyber:'Conference',wedding:'Wedding reception',anniversary:'Anniversary lunch',community:'Community lunch'}).map(([value,label])=><option key={value} value={value}>{label}</option>)}
-          </NativeSelect></Field>
+          </Select></Field>
           <Field label="Headline" htmlFor="headline">
             <Input
               id="headline"

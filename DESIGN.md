@@ -20,3 +20,7 @@ The Bole Festival identity uses local food culture and expressive lettering acro
 ## Admission ticket identity
 
 The account entry pairs a quiet form with a plum admission poster. A physical cream ticket puppet, with a perforated plum stub and cobalt folded-paper limbs, greets guests there and recurs in the workspace and footer. The original image was generated for NovrEvents and exported as three transparent WebP sizes. On a phone the pocket-size character takes the place of the poster. Workspace fields sit on a cool gray canvas. Standard buttons and inputs share a 48 px height and a 12 px corner radius. Single-color icons use the surrounding text color.
+
+Issued tickets use white stock and four different cuts. Studio is a concert poster with a side stub that folds below on mobile. Box Office centers the billing beneath a theater arch, with a horizontal counterfoil for the holder and scanner. Boarding Pass puts the date and scan in a blue rail beside a start-to-end itinerary. On phones the rail moves above the itinerary. Gallery is a tall exhibition invitation with a narrow binding, a date print and a lower-left scan block. Each uses the NovrEvents mascot.
+
+The 58 reference layouts across Cinema, Gaming, Travel, Concert and Minimal/Luxury informed the proportions, cuts and tear lines. Every issued pass and PDF comes from the same layout function. The organizer picker uses rendered samples with a non-admission QR. Regenerate its previews from the backend directory with `npx tsx scripts/ticket-design-previews.ts`.

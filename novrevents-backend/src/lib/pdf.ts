@@ -31,7 +31,7 @@ export function createPdf(options: PDFKit.PDFDocumentOptions & { title: string }
   const { title, ...documentOptions } = options
   const doc = new PDFDocument({
     ...documentOptions,
-    info: { Title: title, Creator: 'NOVR Events', Producer: 'NOVR Events' },
+    info: { Title: title, Creator: 'NovrEvents', Producer: 'NovrEvents' },
   })
   for (const [name, file] of Object.entries(FONT_FILES)) {
     doc.registerFont(name, path.join(fontDirectory, file))

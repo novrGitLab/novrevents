@@ -2,6 +2,7 @@ import { writingRoutes } from './modules/events/writing.routes.js'
 import { paymentRoutes } from './modules/payments/paystack.js'
 import { googleRoutes } from './modules/auth/google.js'
 import { flyerRoutes } from './modules/events/flyer.routes.js'
+import { supportRoutes } from './modules/support/support.routes.js'
 import { planningRoutes } from './modules/planning/planning.routes.js'
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod'
 import { adminRoutes } from './modules/admin/admin.routes.js'
@@ -9,10 +10,15 @@ import { analyticsRoutes } from './modules/analytics/analytics.routes.js'
 import { attendanceRoutes } from './modules/attendance/attendance.routes.js'
 import { certificateRoutes } from './modules/certificates/certificate.routes.js'
 import { communicationRoutes } from './modules/communications/communication.routes.js'
+import { mfaRoutes } from './modules/auth/authenticator.js'
+import { zohoRoutes } from './modules/auth/zoho.js'
+import { directoryArtRoutes } from './modules/events/directory-art.js'
+import { settlementRoutes } from './modules/payments/settlements.js'
 import { authRoutes } from './modules/auth/auth.routes.js'
 import { discoveryRoutes } from './modules/events/discovery.routes.js'
 import { eventRoutes } from './modules/events/event.routes.js'
 import { formRoutes } from './modules/forms/form.routes.js'
+import { addOnRoutes } from './modules/tickets/add-ons.js'
 import { registrationRoutes } from './modules/registrations/registration.routes.js'
 import { submissionRoutes } from './modules/submissions/submission.routes.js'
 import { followRoutes } from './modules/follows/follow.routes.js'
@@ -28,7 +34,11 @@ import { taskRoutes } from './modules/tasks/task.routes.js'
 export const apiRoutes: FastifyPluginAsyncZod = async (app) => {
   await app.register(systemRoutes)
   await app.register(authRoutes)
+  await app.register(settlementRoutes)
+  await app.register(directoryArtRoutes)
   await app.register(googleRoutes)
+  await app.register(zohoRoutes)
+  await app.register(mfaRoutes)
   await app.register(paymentRoutes)
   await app.register(profileRoutes)
   await app.register(followRoutes)
@@ -44,10 +54,12 @@ export const apiRoutes: FastifyPluginAsyncZod = async (app) => {
   await app.register(formRoutes)
   await app.register(submissionRoutes)
   await app.register(registrationRoutes)
+  await app.register(addOnRoutes)
   await app.register(attendanceRoutes)
   await app.register(communicationRoutes)
   await app.register(analyticsRoutes)
   await app.register(certificateRoutes)
   await app.register(planningRoutes)
+  await app.register(supportRoutes)
   await app.register(adminRoutes)
 }

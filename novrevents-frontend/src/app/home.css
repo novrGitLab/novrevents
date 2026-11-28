@@ -203,41 +203,24 @@
   width: 1.4rem;
   transform: rotate(-40deg);
 }
-.deck-controls {
+.deck-motion {
   position: absolute;
+  bottom: -.8rem;
   right: 0;
-  top: calc(100% + 1.15rem);
-  display: flex;
-  align-items: center;
-  gap: 0.3rem;
-  font-size: 0.78rem;
-  font-weight: 650;
-  font-variant-numeric: tabular-nums;
-}
-.deck-controls button {
-  color: var(--cover-ink);
+  z-index: 2;
+  width: 2.75rem;
+  height: 2.75rem;
   border: 1px solid var(--cover-line);
   border-radius: 50%;
-  width: 2.5rem;
-  height: 2.5rem;
-}
-.deck-controls button:hover {
   background: var(--paper);
+  color: var(--plum);
+  font-weight: 700;
 }
-.deck-controls button svg {
-  width: 1rem;
-  height: 1rem;
-}
-.deck-controls i {
-  font-style: normal;
-  font-weight: 400;
-  color: var(--cover-berry);
-  padding: 0 0.2rem;
-}
+@media (prefers-reduced-motion: reduce) { .deck-motion { display: none; } }
 .finder-wrap {
   position: relative;
   z-index: 3;
-  margin-top: -2.25rem;
+  margin-top: clamp(1.5rem, 3vw, 3rem);
 }
 .event-finder {
   display: grid;
@@ -283,11 +266,7 @@
   background: transparent;
   font-size: 0.93rem;
 }
-.event-finder label:focus-within {
-  outline: 2px solid var(--ring);
-  outline-offset: 4px;
-  border-radius: 0.3rem;
-}
+.event-finder label:focus-within strong { color: var(--primary); text-decoration: underline; text-underline-offset: 0.2em; }
 .event-finder input:focus {
   outline: none;
   box-shadow: none;
@@ -333,8 +312,10 @@
   height: 100%;
   position: absolute;
   object-fit: cover;
-  animation: guide-print 0.32s ease-out both;
+  opacity: 0;
+  transition: opacity 220ms ease-out;
 }
+.occasion-print img.occasion-current { opacity: 1; }
 .occasion-list {
   border-top: 1px solid var(--cover-line);
 }
@@ -474,11 +455,8 @@
     width: 2.3rem;
     height: 2.3rem;
   }
-  .deck-controls {
-    top: calc(100% + 0.8rem);
-  }
   .finder-wrap {
-    margin-top: -1.55rem;
+    margin-top: 1.5rem;
   }
   .event-finder {
     grid-template-columns: minmax(0, 1fr);

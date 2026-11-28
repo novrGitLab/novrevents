@@ -1,5 +1,4 @@
 import { consumeEntryProof } from './entry-proof.js'
-import { claimAdminInvitation } from './admin-invitation.js'
 import { appUrl, env } from '../../config/env.js'
 import {
   fakePasswordCheck,
@@ -63,15 +62,19 @@ export function assertPasswordAllowed(password: string, related: string[]): void
 // ─── Sessions ────────────────────────────────────────────────────────────────
 
 /** Creates a session and returns the raw cookie token. Only its SHA-256 hash is stored. */
-export async function createSession(db: Db, userId: string, meta: ClientMeta): Promise<string> {
+export async function createSession(db: Db, userId: string, meta: ClientMeta, staffSso = false): Promise<string> {
+  const factor = staffSso ? null : await db.authenticator.findUnique({ where: { userId_staff: { userId, staff:false } }, select:{confirmed:true} })
+  const mfaPending = staffSso || factor?.confirmed === true
   const token = randomToken(32)
   await db.session.create({
     data: {
       userId,
+      staffSso,
+      mfaPending,
       tokenHash: sha256(token),
       userAgent: meta.userAgent?.slice(0, 400) ?? null,
       ipAddress: meta.ip,
-      expiresAt: new Date(Date.now() + SESSION_TTL_MS),
+      expiresAt: new Date(Date.now() + (mfaPending ? 600000 : SESSION_TTL_MS)),
     },
   })
   return token
@@ -118,7 +121,7 @@ export async function listSessions(userId: string) {
   })
 }
 
-export async function getSessionUser(userId: string) {
+export async function getSessionUser(userId: string, staffSso = false) {
   const user = await prisma.user.findUniqueOrThrow({
     where: { id: userId },
     select: {
@@ -135,7 +138,7 @@ export async function getSessionUser(userId: string) {
     id: user.id,
     email: user.email,
     emailVerified: user.emailVerifiedAt !== null,
-    role: user.role,
+    role: staffSso ? user.role : ('USER' as const),
     createdAt: user.createdAt,
     onboarded: user.onboardedAt !== null,
     profile: {
@@ -389,7 +392,7 @@ export async function resetPassword(token: string, password: string): Promise<st
     })
     // A reset means the old password may be compromised: end every existing session.
     await revokeAllSessions(tx, userId)
-    await claimAdminInvitation(tx, userId, user.email)
+
     await queueEmail(tx, {
       type: 'ACCOUNT_NOTICE',
       to: { email: user.email, name: user.profile?.displayName },
@@ -399,7 +402,7 @@ export async function resetPassword(token: string, password: string): Promise<st
           name: user.profile?.displayName ?? '',
           subject: 'Your password was changed',
           message:
-            'The password for your NOVR Events account was just reset, and all devices were signed out.',
+            'The password for your NovrEvents account was just reset, and all devices were signed out.',
         }),
     })
     return userId
@@ -437,7 +440,7 @@ export async function changePassword(
           name: user.profile?.displayName ?? '',
           subject: 'Your password was changed',
           message:
-            'The password for your NOVR Events account was just changed, and other devices were signed out.',
+            'The password for your NovrEvents account was just changed, and other devices were signed out.',
         }),
     })
   })
@@ -478,7 +481,7 @@ export async function changeEmail(
           accountNoticeContent({
             name,
             subject: 'Your email address was changed',
-            message: `The email address on your NOVR Events account was changed to ${newEmail}.`,
+            message: `The email address on your NovrEvents account was changed to ${newEmail}.`,
           }),
       })
     })

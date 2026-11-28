@@ -1,6 +1,7 @@
 import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto'
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod'
 import { z } from 'zod'
+import { publicTestCheckoutAllowed } from '../tickets/pricing.js'
 import { appUrl, env } from '../../config/env.js'
 import { prisma } from '../../lib/db.js'
 import { audit } from '../../lib/audit.js'
@@ -14,6 +15,7 @@ import {
   pageOf,
   skipTake,
 } from '../../lib/http.js'
+import { holdDisputedSale, verifyTransfer } from './settlements.js'
 import { requireAdmin } from '../../middleware/auth.js'
 import { limits } from '../../plugins/rate-limit.js'
 import { registrationIdForToken } from '../registrations/attendee.service.js'
@@ -29,8 +31,9 @@ const paymentResult = z.object({
   status: z.string(),
   customer: z.object({ email: z.email() }),
   paid_at: z.string().nullable(),
+  fees:z.number().int().min(0).nullable().optional(),
 })
-async function provider(path: string, body?: Record<string, unknown>) {
+export async function provider(path: string, body?: Record<string, unknown>) {
   if (!env.PAYSTACK_SECRET_KEY)
     throw new AppError(503, 'PAYMENTS_UNAVAILABLE', 'Online checkout is unavailable.')
   const response = await fetch('https://api.paystack.co' + path, {
@@ -42,8 +45,14 @@ async function provider(path: string, body?: Record<string, unknown>) {
     body: body ? JSON.stringify(body) : undefined,
     signal: AbortSignal.timeout(10000),
   })
-  if (!response.ok)
+  if (!response.ok) {
+    if (path === '/transaction/initialize' && response.status === 400) {
+      const problem = z.object({ code: z.literal('invalid_params'), message: z.string() }).safeParse(await response.json().catch(() => null))
+      if (problem.success && /valid email/i.test(problem.data.message))
+        throw new AppError(422, 'CHECKOUT_EMAIL_INVALID', 'Paystack requires a deliverable email address. Register using an address that can receive email.')
+    }
     throw new AppError(502, 'PAYMENT_PROVIDER', 'Paystack could not complete this request.')
+  }
   const envelope = z
     .object({ status: z.literal(true), data: z.unknown() })
     .parse(await response.json())
@@ -121,9 +130,9 @@ async function startCheckout(token: string) {
       event.status === 'CANCELLED' ||
       event.moderationStatus === 'REMOVED' ||
       registration.paymentMode !== env.PAYSTACK_MODE ||
-      (registration.paymentMode === 'test' && event.visibility === 'PUBLIC') ||
+      (registration.paymentMode === 'test' && event.visibility === 'PUBLIC' && !publicTestCheckoutAllowed()) ||
       !registration.amountKobo ||
-      (registration.paymentMode === 'live' && !registration.checkoutSubaccount) ||
+      (registration.paymentMode === 'live' && !registration.checkoutSubaccount && !registration.centrallyCollected) ||
       registration.status !== 'PENDING' ||
       registration.paidReference ||
       !registration.paymentDueAt ||
@@ -147,16 +156,19 @@ async function startCheckout(token: string) {
     }
   })
   if (order.url) return { reference: order.reference, url: order.url }
-  const data = z.object({ authorization_url: z.url(), reference: referenceSchema }).parse(
-    await provider('/transaction/initialize', {
+  const initialized = await provider('/transaction/initialize', {
       reference: order.reference,
       email: order.email,
       amount: order.amount,
       currency: 'NGN',
       ...(order.subaccount ? { subaccount: order.subaccount } : {}),
       callback_url: appUrl + '/checkout/return',
-    }),
-  )
+    }).catch(async error => {
+      if (error instanceof AppError && error.code === 'CHECKOUT_EMAIL_INVALID')
+        await prisma.paymentAttempt.updateMany({where:{reference:order.reference,outcome:'OPEN'},data:{outcome:'CLOSED'}})
+      throw error
+    })
+  const data = z.object({ authorization_url: z.url(), reference: referenceSchema }).parse(initialized)
   if (
     data.reference !== order.reference ||
     new URL(data.authorization_url).origin !== 'https://checkout.paystack.com'
@@ -333,6 +345,12 @@ export const paymentRoutes: FastifyPluginAsyncZod = async (app) => {
           })
           if (entry?.outcome === 'OPEN' && entry.registration.paymentMode === env.PAYSTACK_MODE)
             await verify(reference)
+        }
+        if (message.event.startsWith('transfer.') && /^nes-[0-9a-f-]{36}$/.test(message.data.reference || '')) await verifyTransfer(message.data.reference!)
+        if(message.event.startsWith('refund.') || message.event.startsWith('charge.dispute.')){
+          const details=z.object({transaction:z.union([z.object({reference:z.string()}),z.number(),z.string()]).optional(),transaction_reference:z.string().optional()}).parse(message.data)
+          const ref=typeof details.transaction==='object'?details.transaction.reference:details.transaction_reference
+          if(ref && referenceSchema.safeParse(ref).success)await holdDisputedSale(ref)
         }
         return reply.code(200).send({ ok: true })
       },

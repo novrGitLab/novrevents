@@ -10,7 +10,6 @@ import { AppError, badRequest, forbidden } from '../../lib/errors.js'
 import { queueEmail } from '../communications/outbox.js'
 import { emailAvailability } from '../../lib/email/google-sender.js'
 import { getSettings } from '../admin/settings.service.js'
-import { claimAdminInvitation } from './admin-invitation.js'
 import { assertPasswordAllowed, createSession, type ClientMeta } from './auth.service.js'
 
 const captchaKeys = () => ({
@@ -130,7 +129,7 @@ export async function checkEntry(challengeId: string, code: string, meta: Client
     if (user && user.status !== 'ACTIVE') throw forbidden('Account access is unavailable.')
     if (user?.emailVerifiedAt) {
       await tx.emailEntry.delete({ where: { challengeId } })
-      await claimAdminInvitation(tx, user.id, row.email)
+
       await tx.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } })
       return { userId: user.id, sessionToken: await createSession(tx, user.id, meta) }
     }
@@ -193,7 +192,7 @@ export async function finishEntry(
         data: { usedAt: new Date() },
       })
     }
-    await claimAdminInvitation(tx, user.id, email)
+
     return { userId: user.id, sessionToken: await createSession(tx, user.id, meta) }
   })
 }

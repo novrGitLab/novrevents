@@ -5,6 +5,7 @@
   --petal: #f0cbef;
   --poster-ink: #fff9ee;
   --display-face: 'Instrument Serif', Georgia, serif;
+  --wordmark-face: Georgia, 'Times New Roman', serif;
   --control-time: 160ms;
 }
 .spread {
@@ -12,22 +13,12 @@
   margin-inline: auto;
 }
 .event-wordmark {
-  font-size: 1.6rem;
-  font-weight: 800;
-  letter-spacing: -0.075em;
-  line-height: 1;
+  font: normal 700 1.65rem/.93 var(--wordmark-face);
+  letter-spacing: -.087em;
 }
-.event-wordmark em,
-.spread-heading em,
-.poster-copy em {
-  font-family: var(--display-face);
-  font-weight: 400;
-}
-.event-wordmark em {
-  color: var(--primary);
-  font-size: 1.13em;
-  letter-spacing: -0.055em;
-}
+.spread-heading em, .poster-copy em { font-family: var(--display-face); font-weight: 400; }
+.event-wordmark em { font-style: italic; font-weight: 500; color: var(--primary); }
+.event-wordmark .event-brand-mark { height: 1.35em; width: auto; transform: none; object-fit: contain; }
 .event-poster {
   isolation: isolate;
   overflow: hidden;

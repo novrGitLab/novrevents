@@ -1,6 +1,7 @@
 'use client'
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { DirectoryArt } from '@/components/admin/directory-art'
 import { MailSender } from '@/components/admin/mail-sender'
 import { Plus } from '@/components/ui/icons'
 import * as React from 'react'
@@ -45,6 +46,7 @@ export default function AdminSettingsPage() {
           <SettingsForm settings={query.data} />
         )}
         <Categories />
+        <DirectoryArt />
       </div>
     </>
   )

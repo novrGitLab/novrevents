@@ -37,6 +37,7 @@ const groups: NavGroup[] = [
     label: 'Organizing',
     items: [
       { href: '/dashboard/events', label: 'My events', icon: CalendarDays },
+      { href: '/dashboard/settlement', label: 'Settlement', icon: ClipboardList },
       { href: '/dashboard/forms', label: 'Forms', icon: ClipboardList },
       { href: '/dashboard/organizations', label: 'Organizations', icon: Building2 },
     ],

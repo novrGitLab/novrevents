@@ -1,3 +1,5 @@
+import { SupportForm } from './support-form'
+import { Faq } from '@/components/marketing/faq'
 import Link from 'next/link'
 import { ArrowRight } from '@/components/ui/icons'
 import { EditorialPhoto } from '@/components/marketing/photo'
@@ -46,6 +48,7 @@ export default function HelpPage() {
             From finding the confirmation to getting through the door, keep the details for the day close at
             hand.
           </p>
+          <a href="#help-desk" className="ink-link mr-5">Contact the help desk <ArrowRight /></a>
           <Link href="/dashboard/tickets" className="ink-link">
             Open My tickets <ArrowRight />
           </Link>
@@ -57,14 +60,8 @@ export default function HelpPage() {
           priority
         />
       </header>
-      <section className="guide-body" aria-label="Ticket questions">
-        {answers.map(([title, body]) => (
-          <details key={title} className="border-t py-5">
-            <summary className="cursor-pointer text-xl font-semibold">{title}</summary>
-            <p className="max-w-prose py-3">{body}</p>
-          </details>
-        ))}
-      </section>
+      <Faq group="ticket-questions" title="At the" accent="box office." answers={answers} />
+      <SupportForm />
     </article>
   )
 }

@@ -1,9 +1,11 @@
 'use client'
 
+import { typeArt } from './type-art'
+import { DateRangePicker } from '@/components/ui/calendar-field'
 import { Tooltip } from '@/components/ui/tooltip'
 
 import { useQuery } from '@tanstack/react-query'
-import { LayoutGrid, List, Search, ShieldCheck, SlidersHorizontal, X } from '@/components/ui/icons'
+import { LayoutGrid, List, Search, SlidersHorizontal, X } from '@/components/ui/icons'
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import * as React from 'react'
@@ -21,7 +23,7 @@ import { EditorialPhoto } from '@/components/marketing/photo'
 import { EmptyState, ErrorState, LoadingState } from '@/components/states'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
-import { Input, Label, NativeSelect } from '@/components/ui/input'
+import { Input, Label, Select } from '@/components/ui/input'
 import { api, unwrap } from '@/lib/api/client'
 import { keys } from '@/lib/api/keys'
 import { cn } from '@/lib/utils'
@@ -43,6 +45,8 @@ const FILTER_KEYS = [
 ] as const
 type FilterKey = (typeof FILTER_KEYS)[number]
 type ParamKey = FilterKey | 'mode' | 'page'
+
+
 
 const FORMATS = new Set(Object.keys(EVENT_MODE_LABELS))
 
@@ -90,7 +94,6 @@ function ModeToggle({ mode, onChange }: { mode: DiscoveryMode; onChange: (mode: 
                 : 'text-muted-foreground hover:text-foreground',
             )}
           >
-            {option.value === 'cybersecurity' && <ShieldCheck className="size-4" aria-hidden />}
             {option.label}
           </button>
         )
@@ -218,6 +221,8 @@ export function DiscoverView({ variant = 'public' }: { variant?: 'public' | 'app
       { scroll: false },
     )
 
+  const artwork = useQuery({queryKey:['directory-art'], queryFn:()=>unwrap(api.GET('/api/v1/public/directory-art'))})
+  const artByType:Record<string,string> = {...typeArt,...Object.fromEntries((artwork.data?.items || []).map(row=>[row.type,row.photo]))}
   const saved = useSavedEventIds()
   const [search, setSearch] = React.useState(value('q'))
   const [location, setLocation] = React.useState(value('location'))
@@ -243,7 +248,7 @@ export function DiscoverView({ variant = 'public' }: { variant?: 'public' | 'app
     { key: '', label: 'All types' },
     ...Object.entries(EVENT_TYPE_LABELS).map(([key, label]) => ({ key, label })),
   ]
-  const selectClass = 'h-10 w-full sm:w-auto sm:min-w-40'
+  const selectClass = 'h-12 w-full sm:w-auto sm:min-w-40'
 
   return (
     <div
@@ -327,7 +332,7 @@ export function DiscoverView({ variant = 'public' }: { variant?: 'public' | 'app
           <label htmlFor="f-category" className="sr-only">
             {mode === 'cybersecurity' ? 'Topic' : 'Category'}
           </label>
-          <NativeSelect
+          <Select
             id="f-category"
             className={selectClass}
             value={value('category')}
@@ -356,11 +361,11 @@ export function DiscoverView({ variant = 'public' }: { variant?: 'public' | 'app
                 ))}
               </>
             )}
-          </NativeSelect>
+          </Select>
           <label htmlFor="f-format" className="sr-only">
             Format
           </label>
-          <NativeSelect
+          <Select
             id="f-format"
             className={selectClass}
             value={value('format')}
@@ -372,11 +377,11 @@ export function DiscoverView({ variant = 'public' }: { variant?: 'public' | 'app
                 {label}
               </option>
             ))}
-          </NativeSelect>
+          </Select>
           <label htmlFor="f-when" className="sr-only">
             When
           </label>
-          <NativeSelect
+          <Select
             id="f-when"
             className={selectClass}
             value={value('timeframe') || 'upcoming'}
@@ -387,7 +392,7 @@ export function DiscoverView({ variant = 'public' }: { variant?: 'public' | 'app
             <option value="upcoming">Upcoming</option>
             <option value="past">Past</option>
             <option value="all">All dates</option>
-          </NativeSelect>
+          </Select>
           <Button
             type="button"
             variant="outline"
@@ -408,7 +413,7 @@ export function DiscoverView({ variant = 'public' }: { variant?: 'public' | 'app
       <div
         role="group"
         aria-label="Event type"
-        className="-mx-4 mt-4 flex [scrollbar-width:none] gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0"
+        className="type-reel"
       >
         {chips.map((chip) => {
           const active = value('type') === chip.key
@@ -418,19 +423,17 @@ export function DiscoverView({ variant = 'public' }: { variant?: 'public' | 'app
               type="button"
               aria-pressed={active}
               onClick={() => setParams({ type: chip.key })}
-              className={cn(
-                'h-8 shrink-0 rounded-sm border px-3 text-[13px] font-medium whitespace-nowrap transition-colors',
-                active
-                  ? 'border-primary bg-primary text-primary-foreground'
-                  : 'bg-card text-muted-foreground hover:border-primary hover:text-brand-text',
-              )}
+              className="format-ticket"
             >
-              {chip.label}
+              <img src={'/photography/'+(artByType[chip.key] || 'opening')+'-480.webp'} alt="" width={72} height={54} loading="lazy" /><span>{chip.label}</span>
             </button>
           )
         })}
       </div>
 
+      {mode === 'cybersecurity' && groups.cybersecurity.length > 0 && <nav className="topic-index" aria-label="Cybersecurity topics">
+        {groups.cybersecurity.map(topic => <button key={topic.id} type="button" aria-pressed={value('category') === topic.slug} onClick={() => setParams({ category: value('category') === topic.slug ? '' : topic.slug })}>{topic.name}</button>)}
+      </nav>}
       <Dialog open={showFilters} onOpenChange={setShowFilters}>
         <DialogContent side="right" className="w-96">
           <DialogTitle className="text-headline-sm">More filters</DialogTitle>
@@ -440,7 +443,7 @@ export function DiscoverView({ variant = 'public' }: { variant?: 'public' | 'app
           <div className="space-y-4">
             <div>
               <Label htmlFor="f-price">Price</Label>
-              <NativeSelect
+              <Select
                 id="f-price"
                 value={value('price')}
                 onChange={(event) => setParams({ price: event.target.value })}
@@ -448,7 +451,7 @@ export function DiscoverView({ variant = 'public' }: { variant?: 'public' | 'app
                 <option value="">Free and paid</option>
                 <option value="free">Free</option>
                 <option value="paid">Paid</option>
-              </NativeSelect>
+              </Select>
             </div>
             <form
               onSubmit={(event) => {
@@ -465,26 +468,7 @@ export function DiscoverView({ variant = 'public' }: { variant?: 'public' | 'app
                 placeholder="City or country"
               />
             </form>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <Label htmlFor="f-from">From</Label>
-                <Input
-                  id="f-from"
-                  type="date"
-                  value={value('from')}
-                  onChange={(event) => setParams({ from: event.target.value })}
-                />
-              </div>
-              <div>
-                <Label htmlFor="f-to">To</Label>
-                <Input
-                  id="f-to"
-                  type="date"
-                  value={value('to')}
-                  onChange={(event) => setParams({ to: event.target.value })}
-                />
-              </div>
-            </div>
+            <div><p className="mb-1.5 text-sm font-medium">Event dates</p><DateRangePicker from={value('from')} to={value('to')} onChange={setParams}/></div>
             <label className="flex items-center gap-2 text-sm">
               <input
                 type="checkbox"
@@ -545,7 +529,7 @@ export function DiscoverView({ variant = 'public' }: { variant?: 'public' | 'app
             <Label htmlFor="sort" className="text-muted-foreground mb-0 text-[13px] font-normal">
               Sort
             </Label>
-            <NativeSelect
+            <Select
               id="sort"
               className="h-9 w-auto"
               value={value('sort') || 'soonest'}
@@ -557,7 +541,7 @@ export function DiscoverView({ variant = 'public' }: { variant?: 'public' | 'app
               <option value="latest">Latest first</option>
               <option value="newest">Recently published</option>
               <option value="popular">Most registrations</option>
-            </NativeSelect>
+            </Select>
             <div role="group" aria-label="Result layout" className="flex overflow-hidden rounded-sm border">
               {[
                 { value: 'grid', label: 'Grid view', icon: LayoutGrid },
@@ -641,7 +625,7 @@ export function DiscoverView({ variant = 'public' }: { variant?: 'public' | 'app
               Organising an event?
             </h2>
             <p className="text-muted-foreground mt-1.5 text-sm">
-              Publish conferences, workshops, meetups and CTFs on NOVR Events with registration forms,
+              Publish conferences, workshops, meetups and CTFs on NovrEvents with registration forms,
               approvals, QR tickets and check-in.
             </p>
           </div>

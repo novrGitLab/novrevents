@@ -480,6 +480,8 @@ export async function duplicateEvent(userId: string, eventId: string) {
             : [
                 {
                   name: 'General Admission',
+                  design: 'STUDIO' as const,
+                  priceConfirmed: false,
                   priceKobo: 0,
                   description: null,
                   capacity: null,
@@ -490,6 +492,8 @@ export async function duplicateEvent(userId: string, eventId: string) {
           ).map((type) => ({
             name: type.name,
             priceKobo: type.priceKobo,
+            design: type.design,
+            priceConfirmed: type.priceConfirmed,
             description: type.description,
             capacity: type.capacity,
             sortOrder: type.sortOrder,

@@ -100,17 +100,17 @@ export class LogProvider implements EmailProvider {
   }
 }
 
-export class GmailProvider implements EmailProvider {
-  readonly name = 'gmail'
+export class SmtpProvider implements EmailProvider {
+  readonly name: 'gmail' | 'mailpit'
   private readonly transport
 
-  constructor(sender: string, appPassword: string) {
+  constructor(config: { sender: string; appPassword: string } | { localPort: number }) {
+    this.name = 'localPort' in config ? 'mailpit' : 'gmail'
+    const options = 'localPort' in config
+      ? { host: '127.0.0.1', port: config.localPort, secure: false, ignoreTLS: true }
+      : { host: 'smtp.gmail.com', port: 465, secure: true, tls: {minVersion: 'TLSv1.2' as const}, auth:{user:config.sender,pass:config.appPassword} }
     this.transport = nodemailer.createTransport({
-      host: 'smtp.gmail.com',
-      port: 465,
-      secure: true,
-      tls: { minVersion: 'TLSv1.2' },
-      auth: { user: sender, pass: appPassword },
+      ...options,
       connectionTimeout: 15000,
       socketTimeout: 30000,
       disableFileAccess: true,
@@ -134,7 +134,7 @@ export class GmailProvider implements EmailProvider {
     } catch (cause) {
       const { responseCode } = cause as { responseCode?: number }
       throw new EmailSendError(
-        'Gmail delivery failed' + (responseCode ? ' (' + responseCode + ')' : '') + '.',
+        'Email delivery failed' + (responseCode ? ' (' + responseCode + ')' : '') + '.',
         !responseCode || responseCode < 500,
       )
     }
@@ -142,8 +142,9 @@ export class GmailProvider implements EmailProvider {
 }
 
 export function createEmailProvider(): EmailProvider {
+  if (env.EMAIL_DRIVER === 'mailpit') return new SmtpProvider({localPort:env.MAILPIT_PORT})
   if (env.EMAIL_DRIVER === 'gmail' && env.GMAIL_APP_PASSWORD)
-    return new GmailProvider(env.EMAIL_FROM_ADDRESS, env.GMAIL_APP_PASSWORD)
+    return new SmtpProvider({sender:env.EMAIL_FROM_ADDRESS,appPassword:env.GMAIL_APP_PASSWORD})
   if (env.EMAIL_DRIVER === 'brevo' && env.BREVO_API_KEY) return new BrevoProvider(env.BREVO_API_KEY)
   return new LogProvider()
 }

@@ -1,3 +1,4 @@
+import { addOnIds, addOnItem } from '../tickets/add-ons.js'
 import { z } from 'zod'
 import { isoDateTime, optionalText, paginationQuery, requiredText } from '../../lib/http.js'
 import { FIELD_TYPES, FILE_EXTENSIONS, LIMITS, OPERATORS, RULE_TYPES } from './engine/index.js'
@@ -307,8 +308,10 @@ export const publicFormSchema = z
     definition: definitionOutput.nullable(),
     isRegistrationForm: z.boolean(),
     requiresApproval: z.boolean(),
+    addOns: z.array(addOnItem),
     ticketTypes: z.array(
       z.object({
+        pricingReady:z.boolean(),
         priceKobo:z.number().int(),
         id: z.uuid(),
         name: z.string(),
@@ -359,6 +362,7 @@ export const submissionBody = z.object({
   versionId: z.uuid().optional(),
   /** Registration forms only: the chosen ticket type. Defaults to the first available type. */
   ticketTypeId: z.uuid().optional(),
+  addOnIds: addOnIds.optional(),
 })
 
 export const submissionResultSchema = z

@@ -3,8 +3,9 @@ import { formatEventRange } from '../../lib/datetime.js'
 import { LOCKING_TX, prisma, type Prisma } from '../../lib/db.js'
 import { badRequest, conflict, notFound } from '../../lib/errors.js'
 import { publicFileUrl } from '../../lib/storage/index.js'
-import type { RegistrationStatus } from '../../generated/prisma/client.js'
+import type { RegistrationStatus, TicketDesign } from '../../generated/prisma/client.js'
 import { requireEventAccess } from '../events/event-access.js'
+import { ticketOrganizer, ticketOrganizerFields } from '../tickets/organizer-logo.js'
 import { eventLocationText } from '../events/event.dto.js'
 import { registrationIdFromToken, manageUrlFor } from '../tickets/ticket-credential.js'
 import { lockEvent, registrationInclude, toRegistration } from './registration.service.js'
@@ -144,7 +145,7 @@ export async function listTicketTypes(userId: string, eventId: string) {
 export async function createTicketType(
   userId: string,
   eventId: string,
-  input: { name: string; description: string | null; capacity: number | null; priceKobo?:number },
+  input: { name: string; description: string | null; capacity: number | null; priceKobo?:number; design?:TicketDesign },
 ) {
   await requireEventAccess(userId, eventId, 'manage')
   const last = await prisma.ticketType.aggregate({ where: { eventId }, _max: { sortOrder: true } })
@@ -152,6 +153,8 @@ export async function createTicketType(
     data: {
       eventId,
       priceKobo: input.priceKobo ?? 0,
+      priceConfirmed: input.priceKobo !== undefined,
+      design: input.design,
       name: input.name,
       description: input.description,
       capacity: input.capacity,
@@ -169,6 +172,7 @@ export async function updateTicketType(
     description?: string | null
     capacity?: number | null
     isActive?: boolean
+    design?: TicketDesign
     priceKobo?: number
     sortOrder?: number
   },
@@ -192,7 +196,7 @@ export async function updateTicketType(
       if (active === 0)
         throw conflict('An event needs at least one active ticket type.', 'LAST_TICKET_TYPE')
     }
-    return tx.ticketType.update({ where: { id: ticketTypeId }, data: patch })
+    return tx.ticketType.update({ where: { id: ticketTypeId }, data: { ...patch, ...(patch.priceKobo === undefined ? {} : {priceConfirmed:true}) } })
   }, LOCKING_TX)
 }
 
@@ -237,7 +241,7 @@ const selfServiceInclude = {
       region: true,
       country: true,
       onlineUrl: true,
-      organizerName: true,
+      ...ticketOrganizerFields,
       organizerEmail: true,
       organizerEmailPublic: true,
       status: true,
@@ -252,6 +256,7 @@ type SelfServiceRow = Prisma.RegistrationGetPayload<{ include: typeof selfServic
 
 function toSelfService(row: SelfServiceRow) {
   const event = row.event
+  const organizer=ticketOrganizer(event)
   const confirmed = row.status === 'CONFIRMED'
   return {
     ...toRegistration(row),
@@ -266,7 +271,8 @@ function toSelfService(row: SelfServiceRow) {
       whereText: eventLocationText(event),
       mode: event.mode,
       status: event.status,
-      organizerName: event.organizerName,
+      organizerName: organizer.name,
+      organizerLogoUrl: publicFileUrl(organizer.keys[0]),
       // Shown to attendees only when the organiser designated it public contact information.
       organizerEmail: event.organizerEmailPublic ? event.organizerEmail : null,
       bannerUrl: publicFileUrl(event.bannerKey),

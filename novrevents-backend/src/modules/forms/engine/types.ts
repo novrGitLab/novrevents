@@ -1,5 +1,5 @@
 /**
- * NOVR Events form engine — shared data model.
+ * NovrEvents form engine — shared data model.
  *
  * The engine (everything in this folder) is pure TypeScript with no runtime dependencies. The
  * backend copy is authoritative: every submission is re-evaluated here. The frontend keeps an

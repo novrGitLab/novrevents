@@ -10,7 +10,7 @@ import { EVENT_STATUS_LABELS, EVENT_STATUS_VARIANT } from '@/components/events/l
 import { EmptyState, ErrorState, LoadingState } from '@/components/states'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Input, NativeSelect } from '@/components/ui/input'
+import { Input, Select } from '@/components/ui/input'
 import { api, unwrap } from '@/lib/api/client'
 import { keys } from '@/lib/api/keys'
 import { formatEventRange } from '@/lib/format'
@@ -76,7 +76,7 @@ function MyEvents() {
         <label htmlFor="event-status" className="sr-only">
           Status
         </label>
-        <NativeSelect
+        <Select
           id="event-status"
           className="sm:w-56"
           value={status}
@@ -91,7 +91,7 @@ function MyEvents() {
               {label}
             </option>
           ))}
-        </NativeSelect>
+        </Select>
       </div>
       {query.isPending ? (
         <LoadingState rows={4} />

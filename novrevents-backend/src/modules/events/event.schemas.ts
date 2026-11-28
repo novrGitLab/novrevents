@@ -1,3 +1,4 @@
+import { TicketDesign } from '../../generated/prisma/enums.js'
 import { guestInformation } from './guest-information.js'
 import { z } from 'zod'
 import {
@@ -242,8 +243,11 @@ export const agendaSessionSchema = z
   })
   .meta({ id: 'AgendaSession' })
 
+export const ticketDesign = z.enum(TicketDesign)
+
 export const ticketTypeSchema = z
   .object({
+    design: ticketDesign,
     priceKobo: z.number().int(),
     id: z.uuid(),
     name: z.string(),
@@ -256,6 +260,7 @@ export const ticketTypeSchema = z
   .meta({ id: 'TicketType' })
 
 export const publicTicketTypeSchema = z.object({
+  pricingReady: z.boolean(),
   priceKobo: z.number().int(),
   id: z.uuid(),
   name: z.string(),

@@ -36,6 +36,8 @@ const schema = z
     PAYSTACK_MODE: z.enum(['test', 'live']).default('test'),
     PAYSTACK_PUBLIC_KEY: z.string().optional(),
     PAYSTACK_SECRET_KEY: z.string().optional(),
+    ZOHO_CLIENT_ID: z.string().min(1).optional(),
+    ZOHO_CLIENT_SECRET: z.string().min(1).optional(),
     GOOGLE_CLIENT_ID: z.string().min(1).optional(),
     GOOGLE_CLIENT_SECRET: z.string().min(1).optional(),
     SESSION_SECRET: z.string().min(32, 'SESSION_SECRET must be at least 32 characters'),
@@ -57,12 +59,13 @@ const schema = z
     S3_SECRET_ACCESS_KEY: z.string().optional(),
     S3_FORCE_PATH_STYLE: flag(true),
 
+    MAILPIT_PORT: z.coerce.number().int().min(1).max(65535).default(11025),
     GMAIL_APP_PASSWORD: z.string().length(16).optional(),
-    EMAIL_DRIVER: z.enum(['log', 'brevo', 'gmail']).default('log'),
+    EMAIL_DRIVER: z.enum(['log', 'brevo', 'gmail','mailpit']).default('log'),
     BREVO_API_KEY: z.string().optional(),
     BREVO_WEBHOOK_TOKEN: z.string().optional(),
     EMAIL_FROM_ADDRESS: z.email().default('events@example.com'),
-    EMAIL_FROM_NAME: z.string().min(1).default('NOVR Events'),
+    EMAIL_FROM_NAME: z.string().min(1).default('NovrEvents'),
     EMAIL_REPLY_TO: z.email().optional(),
 
     JOBS_ENABLED: flag(true),
@@ -116,6 +119,9 @@ const schema = z
         path: ['BREVO_API_KEY'],
         message: 'BREVO_API_KEY is required when EMAIL_DRIVER=brevo',
       })
+    }
+    if (value.EMAIL_DRIVER === 'mailpit' && value.NODE_ENV === 'production') {
+      ctx.addIssue({ code:'custom', path:['EMAIL_DRIVER'], message:'Mailpit is for local development only.' })
     }
     if (value.NODE_ENV === 'production') {
       // Local storage in production must point at a persistent volume (Railway: mounted at /data).

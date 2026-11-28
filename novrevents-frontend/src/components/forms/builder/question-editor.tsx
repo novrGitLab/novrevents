@@ -3,7 +3,7 @@
 import { ArrowDown, ArrowUp, Copy, Plus, Trash2 } from '@/components/ui/icons'
 import * as React from 'react'
 import { Button } from '@/components/ui/button'
-import { Input, Label, NativeSelect, Textarea } from '@/components/ui/input'
+import { Input, Label, Select, Textarea } from '@/components/ui/input'
 import { Disclosure } from '@/components/ui/primitives'
 import {
   FIELD_TYPES,
@@ -69,7 +69,7 @@ export function FieldCard({
         </div>
         <div className="space-y-1.5 @md:w-56">
           <Label htmlFor={`${id}-type`}>Type</Label>
-          <NativeSelect
+          <Select
             id={`${id}-type`}
             value={field.type}
             onChange={(event) => changeType(event.target.value as FieldType)}
@@ -80,7 +80,7 @@ export function FieldCard({
                 {FIELD_TYPE_LABELS[value]}
               </option>
             ))}
-          </NativeSelect>
+          </Select>
         </div>
       </div>
       <div className="space-y-1.5">
@@ -128,7 +128,7 @@ export function FieldCard({
         {definition.steps.length > 1 && (
           <label className="flex items-center gap-2">
             Step
-            <NativeSelect
+            <Select
               className="h-8 w-40"
               value={field.stepKey}
               onChange={(event) => onChange({ stepKey: event.target.value })}
@@ -138,7 +138,7 @@ export function FieldCard({
                   {index + 1}. {step.title}
                 </option>
               ))}
-            </NativeSelect>
+            </Select>
           </label>
         )}
       </div>

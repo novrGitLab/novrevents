@@ -46,7 +46,7 @@ async function checkInTicket(
     await logScan(eventId, null, userId, method, 'INVALID')
     return { result: 'INVALID', message, attendee: null, checkedInAt: null, previousMethod: null }
   }
-  if (!code) return invalid('This is not a valid NOVR Events ticket.')
+  if (!code) return invalid('This is not a valid NovrEvents ticket.')
 
   const ticket = await prisma.ticket.findUnique({
     where: { code },

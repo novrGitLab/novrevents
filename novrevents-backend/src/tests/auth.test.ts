@@ -141,7 +141,7 @@ describe('registration', () => {
 })
 
 describe('administrator enrollment', () => {
-  it('binds enrollment to the invited mailbox and revokes existing sessions on claim', async () => {
+  it('keeps password recovery separate from staff invitation redemption', async () => {
     const invited = await createUser(app)
     const other = await createUser(app)
     await prisma.adminAccessInvitation.create({
@@ -157,11 +157,11 @@ describe('administrator enrollment', () => {
       })
       expect(result.status).toBe(200)
       const user = await prisma.user.findUniqueOrThrow({ where: { id: account.id } })
-      expect(user.role).toBe(account === invited ? 'ADMIN' : 'USER')
+      expect(user.role).toBe('USER')
     }
     expect(
       await prisma.adminAccessInvitation.findUnique({ where: { email: invited.email } }),
-    ).toBeNull()
+    ).not.toBeNull()
     expect((await invited.client.get<SessionBody>('/api/v1/auth/session')).body.authenticated).toBe(
       false,
     )

@@ -10,7 +10,7 @@ import { canAdminister, useManagedEvent } from '@/components/events/event-contex
 import { ErrorState, LoadingState } from '@/components/states'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Input, NativeSelect } from '@/components/ui/input'
+import { Input, Select } from '@/components/ui/input'
 import { Avatar } from '@/components/ui/primitives'
 import { useSession } from '@/hooks/use-session'
 import { api, unwrap } from '@/lib/api/client'
@@ -92,7 +92,7 @@ export default function TeamPage() {
                     {member.role === 'OWNER' ? (
                       <Badge variant="brand">Owner</Badge>
                     ) : admin ? (
-                      <NativeSelect
+                      <Select
                         aria-label={`Role for ${member.displayName}`}
                         className="h-9 w-40"
                         value={member.role}
@@ -112,7 +112,7 @@ export default function TeamPage() {
                       >
                         <option value="STAFF">Check-in staff</option>
                         <option value="MANAGER">Manager</option>
-                      </NativeSelect>
+                      </Select>
                     ) : (
                       <Badge variant="secondary">
                         {member.role === 'MANAGER' ? 'Manager' : 'Check-in staff'}
@@ -163,7 +163,7 @@ export default function TeamPage() {
             <h2 id="add-heading" className="text-sm font-semibold">
               Add a team member
             </h2>
-            <p className="text-muted-foreground mt-0.5 mb-4 text-[13px]">Use their NOVR Events username.</p>
+            <p className="text-muted-foreground mt-0.5 mb-4 text-[13px]">Use their NovrEvents username.</p>
             <form
               className="space-y-3"
               onSubmit={(formEvent) => {
@@ -184,14 +184,14 @@ export default function TeamPage() {
               <label htmlFor="team-role" className="sr-only">
                 Role
               </label>
-              <NativeSelect
+              <Select
                 id="team-role"
                 value={role}
                 onChange={(changeEvent) => setRole(changeEvent.target.value as 'STAFF' | 'MANAGER')}
               >
                 <option value="STAFF">Check-in staff</option>
                 <option value="MANAGER">Manager</option>
-              </NativeSelect>
+              </Select>
               <Button type="submit" className="w-full" loading={add.isPending}>
                 <UserPlus /> Add to team
               </Button>

@@ -202,6 +202,7 @@ export async function createUser(
       },
     })
   }
+  if(options.admin) await prisma.session.update({where:{tokenHash:sha256(client.sessionCookie!)},data:{staffSso:true}})
   return { id, email, username, displayName, password: PASSWORD, client }
 }
 
@@ -360,6 +361,7 @@ export function submit(
     client?: TestClient
     idempotencyKey?: string
     ticketTypeId?: string
+    addOnIds?: string[]
     versionId?: string
   } = {},
 ) {
@@ -368,6 +370,7 @@ export function submit(
     answers,
     idempotencyKey: options.idempotencyKey ?? crypto.randomUUID(),
     ticketTypeId: options.ticketTypeId,
+    addOnIds: options.addOnIds,
     versionId: options.versionId,
   })
 }

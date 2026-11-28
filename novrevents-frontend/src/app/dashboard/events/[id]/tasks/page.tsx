@@ -8,7 +8,7 @@ import { canManage, useManagedEvent } from '@/components/events/event-context'
 import { ErrorState, LoadingState } from '@/components/states'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Input, NativeSelect } from '@/components/ui/input'
+import { Input, Select } from '@/components/ui/input'
 import { useSession } from '@/hooks/use-session'
 import { api, unwrap, type Schema } from '@/lib/api/client'
 import { errorMessage } from '@/lib/api/errors'
@@ -119,7 +119,7 @@ export default function TasksPage() {
           </p>
         </div>
         {task.kind === 'TASK' && editable && (
-          <NativeSelect
+          <Select
             aria-label="Status"
             className="h-8 w-32"
             value={task.status}
@@ -132,10 +132,10 @@ export default function TasksPage() {
                 {label}
               </option>
             ))}
-          </NativeSelect>
+          </Select>
         )}
         {manage && (
-          <NativeSelect
+          <Select
             aria-label="Assignee"
             className="h-8 w-40"
             value={task.assignee?.userId ?? ''}
@@ -149,7 +149,7 @@ export default function TasksPage() {
                 {member.displayName}
               </option>
             ))}
-          </NativeSelect>
+          </Select>
         )}
         {manage && (
           <Button
@@ -344,7 +344,7 @@ function NewTask({
       />
       {kind === 'TASK' && (
         <>
-          <NativeSelect
+          <Select
             aria-label="Assign to"
             className="sm:w-40"
             value={assigneeId}
@@ -356,7 +356,7 @@ function NewTask({
                 {member.displayName}
               </option>
             ))}
-          </NativeSelect>
+          </Select>
           <Input
             aria-label="Due date"
             type="date"

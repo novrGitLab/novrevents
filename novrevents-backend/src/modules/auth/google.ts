@@ -8,13 +8,12 @@ import {
 import { requireAdmin } from '../../middleware/auth.js'
 import { randomBytes } from 'node:crypto'
 import * as oidc from 'openid-client'
-import { claimAdminInvitation } from './admin-invitation.js'
 import { z } from 'zod'
 import type { FastifyRequest } from 'fastify'
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod'
 import { appUrl, env } from '../../config/env.js'
 import { POLICY_VERSION } from '../../config/policy.js'
-import { hashPassword, signValue, verifySignedValue } from '../../lib/crypto.js'
+import { hashPassword, sha256, signValue, verifySignedValue } from '../../lib/crypto.js'
 import { prisma } from '../../lib/db.js'
 import { badRequest, forbidden } from '../../lib/errors.js'
 import { responses } from '../../lib/http.js'
@@ -54,7 +53,7 @@ const flowSchema = z.object({
   nonce: z.string(),
   verifier: z.string(),
   expires: z.number(),
-  mode: z.enum(['login', 'register', 'link', 'admin', 'sender', 'continue']),
+  mode: z.enum(['login', 'register', 'link', 'sender', 'continue']),
   next: z.string().optional(),
   session: z.string().nullable(),
   policy: z.string().nullable(),
@@ -63,7 +62,6 @@ const enabled = () => Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET)
 const random = () => randomBytes(32).toString('base64url')
 const start = z.discriminatedUnion('mode', [
   z.object({ mode: z.literal('login') }),
-  z.object({ mode: z.literal('admin') }),
   z.object({ mode: z.literal('sender') }),
   z.object({
     mode: z.literal('continue'),
@@ -171,9 +169,6 @@ async function signIn(
       })
     }
     if (user?.status !== 'ACTIVE') throw forbidden('Sign-in is unavailable.')
-    const claimed = await claimAdminInvitation(tx, user.id, email)
-    if (flow.mode === 'admin' && user.role !== 'ADMIN' && !claimed)
-      throw forbidden('Administrator access required.')
     await tx.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } })
     return createSession(tx, user.id, meta)
   })
@@ -205,10 +200,10 @@ export const googleRoutes: FastifyPluginAsyncZod = async (app) => {
     {
       schema: {
         tags: ['Auth'],
-        response: responses({ 200: z.object({ google: z.boolean(), emailDelivery: z.boolean(), accountEmail: z.boolean() }) }),
+        response: responses({ 200: z.object({ google: z.boolean(), emailDelivery: z.boolean(), accountEmail: z.boolean(), localInbox: z.boolean() }) }),
       },
     },
-    async () => ({ google: enabled(), ...(await emailAvailability()) }),
+    async () => ({ google: enabled(), localInbox: env.NODE_ENV === 'development' && env.EMAIL_DRIVER === 'mailpit', ...(await emailAvailability()) }),
   )
   app.post(
     '/auth/google/start',
@@ -285,7 +280,6 @@ export const googleRoutes: FastifyPluginAsyncZod = async (app) => {
           flow.session !== (request.auth?.sessionId ?? null)
         )
           throw new Error('state')
-        if (flow.mode === 'admin') failurePath = '/admin/auth/login?google=failed'
         if (flow.mode === 'sender') {
           requireAdmin(request)
           failurePath = '/admin/settings?sender=failed#email-sender'
@@ -324,16 +318,9 @@ export const googleRoutes: FastifyPluginAsyncZod = async (app) => {
             maxAge: sessionMaxAgeSeconds,
             ...(env.COOKIE_DOMAIN ? { domain: env.COOKIE_DOMAIN } : {}),
           })
-        return reply.redirect(
-          appUrl +
-            (flow.mode === 'link'
-              ? '/dashboard/settings'
-              : flow.mode === 'register'
-                ? '/auth/welcome'
-                : flow.mode === 'admin'
-                  ? '/admin'
-                  : (flow.next ?? '/dashboard')),
-        )
+        const destination = flow.mode === 'link' ? '/dashboard/settings' : flow.mode === 'register' ? '/auth/welcome' : flow.next ?? '/dashboard'
+        const pending = session && await prisma.session.findUnique({where:{tokenHash:sha256(session)},select:{mfaPending:true}})
+        return reply.redirect(appUrl + (pending && pending.mfaPending ? '/auth/authenticator?next='+encodeURIComponent(destination) : destination))
       } catch {
         return reply.redirect(appUrl + failurePath)
       }
