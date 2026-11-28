@@ -23,6 +23,8 @@ async function resolveSession(request: FastifyRequest): Promise<void> {
       expiresAt: true,
       revokedAt: true,
       lastUsedAt: true,
+      staffSso: true,
+      mfaPending: true,
       user: { select: { id: true, email: true, role: true, status: true, emailVerifiedAt: true } },
     },
   })
@@ -33,7 +35,9 @@ async function resolveSession(request: FastifyRequest): Promise<void> {
     userId: session.user.id,
     sessionId: session.id,
     email: session.user.email,
-    role: session.user.role,
+    role: session.staffSso && !session.mfaPending ? session.user.role : 'USER',
+    mfaPending: session.mfaPending,
+    staffSso: session.staffSso,
     emailVerified: session.user.emailVerifiedAt !== null,
   }
 
@@ -79,5 +83,12 @@ export function registerAuth(app: FastifyInstance): void {
   app.addHook('onRequest', async (request) => {
     await resolveSession(request)
     verifyCsrf(request)
+    if (request.auth?.mfaPending) {
+      const route = request.routeOptions.url || ''
+      if (!/^\/api\/v1\/auth\/(?:mfa\/(?:status|enroll|verify)|session|logout)$/.test(route)) {
+        if (route.startsWith('/api/v1/public/') && SAFE_METHODS.has(request.method)) request.auth = null
+        else throw new AppError(403, 'MFA_REQUIRED', 'Enter your authenticator code to continue.')
+      }
+    }
   })
 }

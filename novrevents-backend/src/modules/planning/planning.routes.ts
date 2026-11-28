@@ -24,8 +24,8 @@ const brief = z
     email: emailField,
     occasion: requiredText(2, 100),
     location: requiredText(2, 160),
-    date: z.iso.date().optional(),
-    guests: z.number().int().min(1).max(100000).optional(),
+    date: z.iso.date(),
+    guests: z.number().int().min(1).max(100000),
     details: requiredText(10, 2000),
   })
   .strict()

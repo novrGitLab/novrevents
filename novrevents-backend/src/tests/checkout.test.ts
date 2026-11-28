@@ -1,3 +1,5 @@
+import sharp from 'sharp'
+import { storeImage } from '../lib/uploads.js'
 import { verifyPendingPayments } from '../modules/payments/paystack.js'
 import type { FastifyInstance } from 'fastify'
 import { afterAll, beforeAll, expect, it, vi } from 'vitest'
@@ -119,7 +121,8 @@ it('verifies a sandbox payment once, releases its hold and never issues admissio
       data: { payoutTestSubaccount: 'ACCT_sandbox' },
     })
     const { reg, ref, data, event } = await held(false)
-    expect(reg.checkoutSubaccount).toBe('ACCT_sandbox')
+    expect(reg.checkoutSubaccount).toBeNull()
+    expect(reg.centrallyCollected).toBe(true)
     expect(reg.paymentMode).toBe('test')
     await Promise.all([recordCharge(ref, data), recordCharge(ref, data)])
     expect(await prisma.paymentAttempt.findUnique({ where: { reference: ref } })).toMatchObject({
@@ -144,4 +147,66 @@ it('accepts an unsplit test checkout without an organizer payout account', async
   } finally {
     env.PAYSTACK_MODE = 'live'
   }
+})
+
+it('requires an explicit price or complimentary tier before issuing admission to a paid listing', async () => {
+  const { event, form } = await createEventWithRegistration(organizer)
+  const image = await sharp({
+    create: { width: 80, height: 32, channels: 3, background: '#335545' },
+  })
+    .png()
+    .toBuffer()
+  const logoKey = await storeImage('logos', image)
+  await prisma.event.update({
+    where: { id: event.id },
+    data: { isPaid: true, priceInfo: 'NGN 45,000', organizerName: 'Print Studio Host', logoKey },
+  })
+  const tier = await prisma.ticketType.findFirstOrThrow({ where: { eventId: event.id } })
+  const answers = {
+    full_name: 'Pricing QA',
+    email: 'pricing-' + crypto.randomUUID() + '@example.test',
+  }
+  expect((await submit(app, form.slug, answers)).status).toBe(409)
+  expect(await prisma.registration.count({ where: { eventId: event.id } })).toBe(0)
+  const edit = '/api/v1/events/' + event.id + '/ticket-types/' + tier.id
+  expect((await organizer.client.patch(edit, { design: 'BOARDING' })).status).toBe(200)
+  expect((await submit(app, form.slug, answers)).status).toBe(409)
+  expect((await organizer.client.patch(edit, { priceKobo: 0 })).status).toBe(200)
+  const guest = await submit(app, form.slug, answers)
+  expect(guest.body.registration?.status).toBe('CONFIRMED')
+  const token = new URL(guest.body.registration!.manageUrl).pathname.split('/').pop()!
+  const endpoint = '/api/v1/public/registrations/' + token + '/ticket'
+  for (const design of ['STUDIO', 'BOX_OFFICE', 'BOARDING', 'GALLERY']) {
+    expect((await organizer.client.patch(edit, { design })).status).toBe(200)
+    for (const layout of ['landscape', 'portrait']) {
+      const surface = await organizer.client.get(endpoint, { query: { format: 'pass', layout } })
+      const download = await organizer.client.get(endpoint, { query: { format: 'pdf', layout } })
+      expect(surface.status).toBe(200)
+      const svg = surface.raw.toString()
+      expect(svg).toContain('Pricing QA')
+      expect(svg).toContain('Print Studio Host')
+      expect(svg).toContain('>ORGANIZER</text>')
+      expect(svg).toContain('aria-label="Organizer logo"')
+      expect(svg.match(/<image /g)).toHaveLength(2)
+      expect(download.raw.subarray(0, 5).toString()).toBe('%PDF-')
+    }
+  }
+})
+
+it('prices optional extras once, holds complimentary admission for payment and preserves purchased extras after withdrawal', async () => {
+  const { event, form } = await createEventWithRegistration(organizer)
+  const path = '/api/v1/events/' + event.id + '/add-ons'
+  const extra = await organizer.client.post<{id:string}>(path, {name:'Workshop materials', priceKobo:125000})
+  expect(extra.status).toBe(201)
+  expect((await organizer.client.post(path, {name:'workshop materials', priceKobo:125000})).status).toBe(409)
+  const ids=[extra.body.id]
+  const buyer=await createUser(app)
+  const registration=await submit(app,form.slug,{full_name:'Workshop guest',email:buyer.email},{client:buyer.client,addOnIds:ids})
+  expect(registration.body.registration?.status).toBe('PENDING')
+  const row=await prisma.registration.findFirstOrThrow({where:{eventId:event.id,userId:buyer.id}})
+  expect(row.amountKobo).toBe(125000)
+  expect(await prisma.ticket.count({where:{registrationId:row.id}})).toBe(0)
+  expect((await organizer.client.delete(path+'/'+extra.body.id)).status).toBe(200)
+  expect((await prisma.registration.findUniqueOrThrow({where:{id:row.id}})).addOnItems).toEqual([{id:ids[0],name:'Workshop materials',priceKobo:125000}])
+  expect((await submit(app,form.slug,{full_name:'Late guest',email:'late@example.test'},{addOnIds:ids})).status).toBe(409)
 })

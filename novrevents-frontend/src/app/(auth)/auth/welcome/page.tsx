@@ -79,7 +79,7 @@ export default function WelcomePage() {
       <header className="space-y-2">
         <p className="text-muted-foreground text-[13px]">Account ready</p>
         <h1 className="text-headline-lg">
-          Welcome to NOVR Events, {user.profile.displayName.split(' ')[0]}.
+          Welcome to NovrEvents, {user.profile.displayName.split(' ')[0]}.
         </h1>
         <p className="text-muted-foreground text-[15px] leading-6">
           Where would you like to start? You can attend and organise events from this same account, so nothing

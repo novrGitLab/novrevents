@@ -1,14 +1,13 @@
 'use client'
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Bookmark, BookmarkCheck, Globe, MapPin } from '@/components/ui/icons'
+import { useQuery } from '@tanstack/react-query'
+import { Globe, MapPin } from '@/components/ui/icons'
+import { EventPrice } from '@/components/events/event-price'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
-import { toast } from 'sonner'
+import { SaveEventButton } from './save-event'
 import { Badge } from '@/components/ui/badge'
 import { useSession } from '@/hooks/use-session'
 import { api, unwrap, type Schema } from '@/lib/api/client'
-import { errorMessage } from '@/lib/api/errors'
 import { keys } from '@/lib/api/keys'
 import { dateBadge, formatEventRange, formatTimeWithZone } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -146,54 +145,6 @@ export function useSavedEventIds() {
   return new Set(saved.data?.items.map((event) => event.id) ?? [])
 }
 
-export function SaveEventButton({
-  event,
-  saved,
-  className,
-}: {
-  event: Pick<EventSummary, 'slug' | 'title'>
-  saved: boolean
-  className?: string
-}) {
-  const { isAuthenticated } = useSession()
-  const router = useRouter()
-  const queryClient = useQueryClient()
-  const mutation = useMutation({
-    mutationFn: () =>
-      saved
-        ? unwrap(api.DELETE('/api/v1/public/events/{slug}/save', { params: { path: { slug: event.slug } } }))
-        : unwrap(api.PUT('/api/v1/public/events/{slug}/save', { params: { path: { slug: event.slug } } })),
-    onSuccess: async (result) => {
-      toast.success(result.saved ? 'Saved to your events' : 'Removed from saved events')
-      await queryClient.invalidateQueries({ queryKey: ['saved-events'] })
-      await queryClient.invalidateQueries({ queryKey: ['public-event', event.slug] })
-    },
-    onError: (error) => toast.error(errorMessage(error)),
-  })
-  const Icon = saved ? BookmarkCheck : Bookmark
-  return (
-    <button
-      type="button"
-      onClick={(clickEvent) => {
-        clickEvent.preventDefault()
-        clickEvent.stopPropagation()
-        if (!isAuthenticated) router.push(`/auth/login?next=${encodeURIComponent(`/events/${event.slug}`)}`)
-        else mutation.mutate()
-      }}
-      disabled={mutation.isPending}
-      aria-pressed={saved}
-      aria-label={saved ? `Remove ${event.title} from saved events` : `Save ${event.title}`}
-      className={cn(
-        'text-muted-foreground hover:bg-brand-soft hover:text-primary relative z-10 inline-flex size-8 items-center justify-center rounded-sm disabled:opacity-50',
-        saved && 'text-brand-text',
-        className,
-      )}
-    >
-      <Icon className="size-4" aria-hidden />
-    </button>
-  )
-}
-
 // ─── List row (discovery) ────────────────────────────────────────────────────
 
 /** Compact row used in date-grouped lists: time, title, organiser, place, availability, cover. */
@@ -223,11 +174,11 @@ export function EventRow({ event, saved, href }: { event: EventSummary; saved: b
             ) : (
               <MapPin className="size-3.5 shrink-0" aria-hidden />
             )}
-            <span className="truncate">{eventPlace(event)}</span>
+            <span className="min-w-0 wrap-anywhere">{eventPlace(event)}</span>
             <span className="sr-only"> ({EVENT_MODE_LABELS[event.mode]})</span>
           </span>
           <RegistrationStatus registration={event.registration} status={event.status} />
-          {event.isPaid && <span className="text-muted-foreground text-[13px]">Paid</span>}
+          <EventPrice {...event} />
         </div>
       </div>
       <div className="flex shrink-0 items-start gap-1">
@@ -257,7 +208,6 @@ export function EventCard({
   href?: string
 }) {
   const badge = dateBadge(event.startsAt, event.timezone)
-  const price = event.isPaid ? (event.priceInfo ?? 'Paid') : 'Free'
   return (
     <article
       className={cn(
@@ -301,18 +251,18 @@ export function EventCard({
           <p className="text-muted-foreground mt-2 line-clamp-2 text-[13px] leading-5">{event.summary}</p>
         )}
         <div className="mt-auto pt-4">
-          <div className="flex items-center justify-between gap-3 border-t pt-3">
+          <div className="grid min-w-0 gap-2 border-t pt-3">
             <span className="text-muted-foreground inline-flex min-w-0 items-center gap-1.5 text-[13px]">
               {event.mode === 'VIRTUAL' ? (
                 <Globe className="size-3.5 shrink-0" aria-hidden />
               ) : (
                 <MapPin className="size-3.5 shrink-0" aria-hidden />
               )}
-              <span className="truncate">{eventPlace(event)}</span>
+              <span className="min-w-0 wrap-anywhere">{eventPlace(event)}</span>
             </span>
-            <span className="text-primary shrink-0 text-[13px] font-medium">{price}</span>
+            <EventPrice {...event} />
           </div>
-          <div className="mt-2 flex items-center justify-between gap-3">
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
             <span className="text-muted-foreground truncate text-[13px]">By {organizerName(event)}</span>
             <RegistrationStatus registration={event.registration} status={event.status} />
           </div>

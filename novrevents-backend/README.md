@@ -22,10 +22,9 @@ npm run dev                     # http://localhost:4000 (API docs at /docs when 
 
 Development-only data: `npm run db:seed:dev` adds one labelled sample event; `npm run db:seed:demo`
 creates fictional demo organisers, events and registrations. Both refuse to run in production or
-against a non-local database. Grant platform admin with `npm run admin:promote -- you@example.com`.
+against a non-local database. Invite a staff member with `npm run admin:promote -- you@example.com`. The invited address must sign in through Zoho and verify an authenticator before entering the staff portal.
 
-With `EMAIL_DRIVER=log` (the default) emails are stored in the `messages` table and, in development
-only, printed to the console. Nothing is sent.
+For local signup, reset and ticket delivery, run `docker compose --profile mail up -d mailpit` and set `EMAIL_DRIVER=mailpit`, `MAILPIT_PORT=11025` and `JOBS_ENABLED=true`. The browser links to the [local inbox](http://127.0.0.1:18025) during email entry and recovery. Mailpit listens on loopback. Production rejects this driver. A configured Gmail sender delivers production messages separately. For local Google sign-in, use a development web client with the exact redirect `http://127.0.0.1:3100/api/v1/auth/google/callback`.
 
 ## Commands
 

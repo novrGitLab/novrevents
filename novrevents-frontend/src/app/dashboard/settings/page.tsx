@@ -78,6 +78,11 @@ export default function SettingsPage() {
       <div>
         <EmailCard />
         <PasswordCard />
+        <section className="rounded-xl border bg-card p-5">
+          <h2 className="text-xl font-semibold">Two-step verification</h2>
+          <p className="my-2 text-sm text-muted-foreground">Protect your events and tickets with a code from an authenticator app.</p>
+          <a className="ink-link" href="/auth/authenticator">Manage authenticator</a>
+        </section>
         <GoogleButton mode="link" />
         <PreferencesCard />
         <SessionsCard />

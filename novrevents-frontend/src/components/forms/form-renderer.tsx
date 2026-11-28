@@ -5,7 +5,7 @@ import * as React from 'react'
 import { fieldAria } from '@/components/common'
 import { Notice } from '@/components/states'
 import { Button } from '@/components/ui/button'
-import { Input, Label, NativeSelect, Textarea } from '@/components/ui/input'
+import { Input, Label, Select, Textarea } from '@/components/ui/input'
 import {
   FILE_EXTENSIONS,
   LIMITS,
@@ -18,16 +18,19 @@ import {
   type FieldError,
   type FormDefinition,
 } from '@/lib/form-engine'
-import { formatBytes } from '@/lib/format'
+import { Checkbox } from '@/components/ui/primitives'
+import { formatBytes, formatNaira } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 export interface RendererSubmit {
   answers: Record<string, string | number | string[] | null>
   files: Array<{ fieldKey: string; file: File }>
+  addOnIds?: string[]
   ticketTypeId?: string
 }
 
 interface TicketTypeOption {
+  pricingReady?: boolean
   priceKobo?: number
   id: string
   name: string
@@ -40,6 +43,7 @@ export interface FormRendererProps {
   /** Pre-fill the respondent name/email questions (signed-in users). */
   prefill?: { name: string | null; email: string | null }
   ticketTypes?: TicketTypeOption[]
+  addOns?: {id:string;name:string;priceKobo:number}[]
   submitLabel?: string
   /** Errors returned by the server, keyed by question. */
   serverErrors?: FieldError[]
@@ -59,6 +63,7 @@ export function FormRenderer({
   definition,
   prefill,
   ticketTypes = [],
+  addOns = [],
   submitLabel = 'Submit',
   serverErrors = NO_ERRORS,
   submitting,
@@ -70,8 +75,11 @@ export function FormRenderer({
   const [errors, setErrors] = React.useState<FieldError[]>([])
   const [stepIndex, setStepIndex] = React.useState(0)
   const [ticketTypeId, setTicketTypeId] = React.useState(
-    () => ticketTypes.find((type) => type.available)?.id ?? '',
+    () => ticketTypes.find((type) => type.available && type.pricingReady !== false)?.id ?? '',
   )
+  const [selectedExtras,setSelectedExtras] = React.useState<string[]>([])
+  const total = (ticketTypes.find(t => t.id === ticketTypeId)?.priceKobo ?? 0) +
+    addOns.reduce((sum, item) => sum + (selectedExtras.includes(item.id) ? item.priceKobo : 0), 0)
   const errorSummary = React.useRef<HTMLDivElement>(null)
 
   // The engine sees uploads as name/size metadata; the File objects are sent separately.
@@ -132,7 +140,7 @@ export function FormRenderer({
       if (value === undefined || value === '' || (Array.isArray(value) && value.length === 0)) continue
       payload[field.key] = value as string | number | string[]
     }
-    onSubmit({ answers: payload, files: uploads, ticketTypeId: ticketTypeId || undefined })
+    onSubmit({ answers: payload, files: uploads, addOnIds: selectedExtras, ticketTypeId: ticketTypeId || undefined })
   }
 
   if (!step) return <Notice tone="warning">This form has no questions yet.</Notice>
@@ -205,25 +213,35 @@ export function FormRenderer({
         ))}
       </div>
 
-      {isLast && (ticketTypes.length > 1 || Boolean(ticketTypes[0]?.priceKobo)) && (
+      {isLast && ticketTypes.length > 0 && (
         <div className="space-y-1.5">
           <Label htmlFor="ticket-type">Ticket type</Label>
-          <NativeSelect
+          <Select
             id="ticket-type"
             value={ticketTypeId}
             onChange={(event) => setTicketTypeId(event.target.value)}
             disabled={disabled}
           >
             {ticketTypes.map((type) => (
-              <option key={type.id} value={type.id} disabled={!type.available}>
+              <option key={type.id} value={type.id} disabled={!type.available || type.pricingReady === false}>
                 {type.name}{type.priceKobo ? ' · '+new Intl.NumberFormat('en-NG',{style:'currency',currency:'NGN'}).format(type.priceKobo / 100) : ''}
-                {!type.available ? ' — sold out' : ''}
+                {type.pricingReady === false ? ' — pricing pending' : !type.available ? ' — sold out' : !type.priceKobo ? ' · Free' : ''}
               </option>
             ))}
-          </NativeSelect>
+          </Select>
         </div>
       )}
 
+      {isLast && addOns.length > 0 && <fieldset className="space-y-1">
+        <legend className="font-semibold">Optional add-ons</legend>
+        {addOns.map(item => <label key={item.id} className="flex cursor-pointer items-center gap-3 border-b py-3">
+          <Checkbox checked={selectedExtras.includes(item.id)} disabled={disabled || submitting}
+            onCheckedChange={checked=>setSelectedExtras(current=>checked ? [...current.filter(id=>id!==item.id),item.id] : current.filter(id=>id!==item.id))}/>
+          <span className="min-w-0 grow break-words">{item.name}</span>
+          <span className="shrink-0">{item.priceKobo ? formatNaira(item.priceKobo) : 'Free'}</span>
+        </label>)}
+      </fieldset>}
+      {isLast && ticketTypes.length > 0 && <p aria-live="polite" className="flex justify-between gap-3 font-semibold"><span>Order total</span><span>{total ? formatNaira(total) : 'Free'}</span></p>}
       <div className="flex items-center justify-between gap-2 border-t pt-4">
         {safeIndex > 0 ? (
           <Button
@@ -237,8 +255,8 @@ export function FormRenderer({
         ) : (
           <span />
         )}
-        <Button type="submit" loading={submitting} disabled={disabled}>
-          {isLast ? submitLabel : 'Continue'} {!isLast && <ChevronRight />}
+        <Button type="submit" loading={submitting} disabled={disabled || (isLast && ticketTypes.length > 0 && !ticketTypeId)}>
+          {isLast ? total > 0 ? 'Continue to payment' : submitLabel : 'Continue'} {!isLast && <ChevronRight />}
         </Button>
       </div>
     </form>
@@ -313,7 +331,7 @@ function Question({
       break
     case 'DROPDOWN':
       control = (
-        <NativeSelect
+        <Select
           {...aria}
           value={textValue}
           onChange={(event) => onChange(event.target.value || null)}
@@ -326,7 +344,7 @@ function Question({
               {option.label}
             </option>
           ))}
-        </NativeSelect>
+        </Select>
       )
       break
     case 'MULTI_SELECT':

@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { PageHeader, Pagination } from '@/components/common'
-import { NativeSelect } from '@/components/ui/input'
+import { Select } from '@/components/ui/input'
 import { api, ensureCsrfToken, unwrap } from '@/lib/api/client'
 import { errorMessage } from '@/lib/api/errors'
 
@@ -52,7 +52,7 @@ export default function PlanningQueue() {
                   </p>
                   <p className="mt-2 break-words whitespace-pre-wrap">{item.details}</p>
                 </div>
-                <NativeSelect
+                <Select
                   aria-label={'Status for ' + item.occasion}
                   disabled={update.isPending}
                   value={item.status}
@@ -61,7 +61,7 @@ export default function PlanningQueue() {
                   <option value="NEW">New</option>
                   <option value="CONTACTED">Contacted</option>
                   <option value="CLOSED">Closed</option>
-                </NativeSelect>
+                </Select>
               </article>
             ))}
           </div>

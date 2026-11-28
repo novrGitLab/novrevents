@@ -1,10 +1,10 @@
 'use client'
 
 import Link from 'next/link'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { ArrowRight, ChevronLeft, ChevronRight, MapPin, Search } from '@/components/ui/icons'
+import { ArrowRight, MapPin, Search } from '@/components/ui/icons'
+import { FinderInput } from './finder-input'
 import { EditorialPhoto } from './photo'
 
 const scenes = [
@@ -50,11 +50,20 @@ function CoverDeck() {
   const [index, setIndex] = useState(0)
   const scene = scenes[index]
   const next = scenes[(index + 1) % scenes.length]
-  function turn(direction: number) {
-    setIndex((current) => (current + direction + scenes.length) % scenes.length)
-  }
+  const [paused, setPaused] = useState(false)
+  const deck = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (paused) return
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const interval = window.setInterval(() => {
+      if (motion.matches || document.hidden || deck.current?.matches(':hover, :focus-within')) return
+      setIndex(current => (current + 1) % scenes.length)
+    }, 6400)
+    return () => window.clearInterval(interval)
+  }, [paused])
   return (
     <div
+      ref={deck}
       className="cover-deck"
       role="region"
       aria-label="Explore event scenes"
@@ -89,27 +98,15 @@ function CoverDeck() {
           </div>
         </Link>
       </div>
-      <div className="deck-controls">
-        <Button
-          type="button"
-          size="icon"
-          variant="ghost"
-          onClick={() => turn(-1)}
-          aria-label="Previous scene"
-        >
-          <ChevronLeft />
-        </Button>
-        <span aria-live="polite" aria-atomic="true">
-          <span className="sr-only">{scene.caption}, scene </span>
-          {index + 1} <i>/</i> {scenes.length}
-        </span>
-        <Button type="button" size="icon" variant="ghost" onClick={() => turn(1)} aria-label="Next scene">
-          <ChevronRight />
-        </Button>
-      </div>
+      <button className="deck-motion" type="button" aria-label={paused ? 'Play event scenes' : 'Pause event scenes'} onClick={() => setPaused(!paused)}>
+        <span aria-hidden>{paused ? '▶' : 'Ⅱ'}</span>
+      </button>
     </div>
   )
 }
+
+const interests = ['Music, art, workshops…', 'Live music', 'Design conferences', 'Printmaking workshops']
+const places = ['City or venue', 'Lagos', 'Abuja', 'Port Harcourt']
 
 export function Hero() {
   return (
@@ -137,12 +134,12 @@ export function Hero() {
             <Search />
             <span>
               <strong>What’s on?</strong>
-              <Input
+              <FinderInput
                 type="search"
                 name="q"
                 autoComplete="off"
                 maxLength={120}
-                placeholder="Music, art, workshops…"
+                examples={interests}
                 aria-label="Event or interest"
               />
             </span>
@@ -151,11 +148,11 @@ export function Hero() {
             <MapPin />
             <span>
               <strong>Where?</strong>
-              <Input
+              <FinderInput
                 name="location"
                 autoComplete="address-level2"
                 maxLength={100}
-                placeholder="City or venue"
+                examples={places}
                 aria-label="City or venue"
               />
             </span>

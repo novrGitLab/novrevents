@@ -324,7 +324,7 @@ async function renderPdf(certificate: Renderable): Promise<{ filename: string; c
     .fillColor(accent)
     .font('sans-bold')
     .fontSize(10)
-    .text('NOVR EVENTS', inner.x, 64, { width: inner.width, align: 'center', characterSpacing: 2 })
+    .text('NovrEvents', inner.x, 64, { width: inner.width, align: 'center', characterSpacing: 2 })
   doc
     .fillColor('#102a43')
     .font('serif-bold')

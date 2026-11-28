@@ -1,3 +1,5 @@
+import { addOnItem } from '../tickets/add-ons.js'
+import { publicTestCheckoutAllowed, ticketPriceReady } from '../tickets/pricing.js'
 import { env } from '../../config/env.js'
 import { LOCKING_TX, prisma, type Prisma, type Tx } from '../../lib/db.js'
 import { AppError, conflict, notFound } from '../../lib/errors.js'
@@ -132,6 +134,7 @@ async function queueConfirmation(
 // ─── Creation ────────────────────────────────────────────────────────────────
 
 export interface NewRegistration {
+  addOnIds?: string[]
   event: Event
   ticketType: TicketType
   submissionId: string
@@ -150,19 +153,23 @@ export async function createRegistration(
   tx: Tx,
   input: NewRegistration,
 ): Promise<{ registration: Registration; ticket: Ticket | null }> {
-  const amount = input.ticketType.priceKobo
-  const payout =
-    amount > 0
-      ? await tx.user.findUnique({
-          where: { id: input.event.ownerId },
-          select: { payoutSubaccount: true, payoutTestSubaccount: true },
-        })
-      : null
-  const account =
-    env.PAYSTACK_MODE === 'test' ? payout?.payoutTestSubaccount : payout?.payoutSubaccount
-  if (amount > 0 && env.PAYSTACK_MODE === 'test' && input.event.visibility === 'PUBLIC')
+  const ids = input.addOnIds ?? []
+  const items = ids.length ? await tx.eventAddOn.findMany({
+    where: {eventId: input.event.id, isActive:true, id:{in:ids}},
+    select:{id:true,name:true,priceKobo:true}, orderBy:{createdAt:'asc'}
+  }) : []
+  if (items.length !== ids.length) throw conflict('An add-on is no longer available. Review your selection.')
+  const amount = items.reduce((sum,item)=>sum+item.priceKobo,input.ticketType.priceKobo)
+  if (amount > 2000000000) throw conflict('This order exceeds the checkout limit.')
+  if (!input.ticketType.priceKobo && !input.ticketType.priceConfirmed) {
+    const hasPaidAdmission = input.event.isPaid || !!await tx.ticketType.findFirst({
+      where: {eventId:input.event.id,isActive:true,priceKobo:{gt:0}},select:{id:true},
+    })
+    if (!ticketPriceReady(hasPaidAdmission,input.ticketType)) throw conflict('The organizer has not opened pricing for this ticket.', 'TICKET_PRICE_UNSET')
+  }
+  if (amount > 0 && env.PAYSTACK_MODE === 'test' && input.event.visibility === 'PUBLIC' && !publicTestCheckoutAllowed())
     throw conflict('Online ticket sales are not open for this event.', 'CHECKOUT_UNAVAILABLE')
-  if (amount > 0 && (!env.PAYSTACK_SECRET_KEY || (env.PAYSTACK_MODE === 'live' && !account)))
+  if (amount > 0 && !env.PAYSTACK_SECRET_KEY)
     throw conflict('Online checkout is unavailable for this ticket.', 'CHECKOUT_UNAVAILABLE')
   const registration = await tx.registration.create({
     data: {
@@ -172,8 +179,9 @@ export async function createRegistration(
       userId: input.userId,
       attendeeName: input.attendeeName,
       attendeeEmail: input.attendeeEmail,
+      addOnItems: items,
       amountKobo: amount || null,
-      checkoutSubaccount: account ?? null,
+      centrallyCollected: amount > 0,
       paymentMode: env.PAYSTACK_MODE,
       paymentDueAt: amount && input.confirmed ? checkoutDeadline(input.event.endsAt) : null,
       status: input.confirmed && !amount ? 'CONFIRMED' : 'PENDING',
@@ -459,7 +467,8 @@ export async function cancelRegistration(
 // ─── Reading ─────────────────────────────────────────────────────────────────
 
 export const registrationInclude = {
-  ticketType: { select: { id: true, name: true } },
+  attempts: { where: { outcome: 'TEST_PAID' }, select: { outcome: true }, take: 1 },
+  ticketType: { select: { id: true, name: true, design: true } },
   ticket: {
     select: {
       id: true,
@@ -483,6 +492,7 @@ export function toRegistration(registration: RegistrationWithTicket) {
     attendeeEmail: registration.attendeeEmail,
     status: registration.status,
     ticketType: registration.ticketType,
+    addOnItems: addOnItem.array().parse(registration.addOnItems),
     ticket: registration.ticket
       ? {
           id: registration.ticket.id,
@@ -493,6 +503,7 @@ export function toRegistration(registration: RegistrationWithTicket) {
       : null,
     checkedInAt: registration.ticket?.checkIn?.checkedInAt ?? null,
     submissionId: registration.submissionId,
+    testPaymentVerified: registration.attempts.length > 0,
     isGuest: registration.userId === null,
     cancelledAt: registration.cancelledAt,
     cancelledBy: registration.cancelledBy,
@@ -552,6 +563,7 @@ export async function recordCharge(
     domain: string
     status: string
     customer: { email: string }
+    fees?: number | null
     paid_at: string | null
   },
 ) {
@@ -602,7 +614,7 @@ export async function recordCharge(
     if (!eligible) return
     const updated = await tx.registration.update({
       where: { id: registration.id },
-      data: { status: 'CONFIRMED', paidReference: reference },
+      data: { status: 'CONFIRMED', paidReference: reference, feeKobo:received.fees ?? null },
     })
     const ticket = await issueTicket(tx, updated)
     await queueConfirmation(tx, event, updated, ticket, registration.ticketType.name)

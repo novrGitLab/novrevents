@@ -10,7 +10,7 @@ import { EmptyState, ErrorState, LoadingState, Notice } from '@/components/state
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Input, NativeSelect, Textarea } from '@/components/ui/input'
+import { Input, Select, Textarea } from '@/components/ui/input'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/primitives'
 import { useSession } from '@/hooks/use-session'
 import { api, unwrap, type Schema } from '@/lib/api/client'
@@ -48,7 +48,7 @@ export default function CommunicationsPage() {
       {!emailDeliveryEnabled && (
         <Notice tone="warning" title="Email delivery is not switched on yet" className="mb-4">
           Messages and reminders are recorded in the log below, but they are not delivered to inboxes until
-          email delivery is enabled for NOVR Events.
+          email delivery is enabled for NovrEvents.
         </Notice>
       )}
       <TabsList>
@@ -163,7 +163,7 @@ function Composer({ event }: { event: ManagedEvent }) {
         >
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Type" htmlFor="c-type">
-              <NativeSelect
+              <Select
                 id="c-type"
                 value={type}
                 onChange={(changeEvent) => setType(changeEvent.target.value as CampaignType)}
@@ -173,11 +173,11 @@ function Composer({ event }: { event: ManagedEvent }) {
                 <option value="REMINDER">Reminder</option>
                 <option value="SPEAKER_INVITATION">Speaker invitation</option>
                 <option value="VOLUNTEER_INVITATION">Volunteer invitation</option>
-              </NativeSelect>
+              </Select>
             </Field>
             {!invitation && (
               <Field label="Send to" htmlFor="c-audience">
-                <NativeSelect
+                <Select
                   id="c-audience"
                   value={audience}
                   onChange={(changeEvent) => setAudience(changeEvent.target.value as Audience)}
@@ -185,7 +185,7 @@ function Composer({ event }: { event: ManagedEvent }) {
                   <option value="CONFIRMED">All confirmed attendees</option>
                   <option value="CHECKED_IN">Attendees who checked in</option>
                   <option value="NOT_CHECKED_IN">Attendees who have not checked in</option>
-                </NativeSelect>
+                </Select>
               </Field>
             )}
           </div>
@@ -197,7 +197,7 @@ function Composer({ event }: { event: ManagedEvent }) {
                 description={`A published ${purpose.toLowerCase()} application form of this event.`}
               >
                 {publishedForms.length > 0 ? (
-                  <NativeSelect
+                  <Select
                     id="c-form"
                     value={selectedFormId}
                     onChange={(changeEvent) => setFormId(changeEvent.target.value)}
@@ -207,7 +207,7 @@ function Composer({ event }: { event: ManagedEvent }) {
                         {form.title}
                       </option>
                     ))}
-                  </NativeSelect>
+                  </Select>
                 ) : (
                   <Notice tone="warning">
                     Create and publish a {purpose.toLowerCase()} application form in Forms first.
@@ -507,7 +507,7 @@ function MessageLog({ eventId }: { eventId: string }) {
             }}
           />
         </div>
-        <NativeSelect
+        <Select
           aria-label="Status"
           className="sm:w-44"
           value={status}
@@ -524,7 +524,7 @@ function MessageLog({ eventId }: { eventId: string }) {
               </option>
             ),
           )}
-        </NativeSelect>
+        </Select>
       </div>
       {query.isPending ? (
         <LoadingState rows={4} />

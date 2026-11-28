@@ -1,5 +1,4 @@
 import Link from 'next/link'
-import { TicketMascot } from '@/components/marketing/ticket-mascot'
 import { Wordmark } from '@/components/brand'
 
 type FooterLink = { href: string; label: string; external?: boolean }
@@ -41,7 +40,6 @@ export function SiteFooter() {
           <div className="max-w-sm">
             <div className="footer-signature">
               <Wordmark />
-              <TicketMascot small />
             </div>
             <p className="footer-intro">
               Live music, learning and celebrations. Find an event or bring people together for one of your

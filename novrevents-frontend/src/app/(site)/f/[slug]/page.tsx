@@ -1,4 +1,5 @@
 'use client'
+import { openTicketCheckout } from '@/lib/ticket-checkout'
 
 import { useQuery } from '@tanstack/react-query'
 import { ArrowLeft, CalendarDays, CheckCircle2, Lock, MapPin } from '@/components/ui/icons'
@@ -74,6 +75,7 @@ export default function PublicFormPage() {
       idempotencyKey,
       versionId: form.versionId ?? undefined,
       ticketTypeId: payload.ticketTypeId,
+      addOnIds: payload.addOnIds,
     }
     try {
       let response: Result
@@ -91,6 +93,10 @@ export default function PublicFormPage() {
         )
       }
       setResult(response)
+      if (response.registration?.paymentDue) {
+        try { await openTicketCheckout(response.registration.manageUrl) }
+        catch (error) { setFormError(errorMessage(error)) }
+      }
       window.scrollTo({ top: 0, behavior: 'smooth' })
     } catch (error) {
       if (isApiError(error) && error.code === 'VALIDATION_ERROR') {
@@ -181,7 +187,7 @@ export default function PublicFormPage() {
           </header>
 
           {result ? (
-            <SubmissionDone
+            <SubmissionDone checkoutError={formError}
               result={result}
               calendarHref={form.event ? `/api/v1/public/events/${form.event.slug}/calendar.ics` : null}
             />
@@ -205,6 +211,7 @@ export default function PublicFormPage() {
                 definition={form.definition as FormDefinition}
                 prefill={form.prefill}
                 ticketTypes={form.isRegistrationForm ? form.ticketTypes : []}
+                addOns={form.addOns}
                 submitLabel={form.isRegistrationForm ? 'Register' : 'Submit'}
                 submitting={submitting}
                 serverErrors={serverErrors}
@@ -228,12 +235,13 @@ export default function PublicFormPage() {
   )
 }
 
-function SubmissionDone({ result, calendarHref }: { result: Result; calendarHref: string | null }) {
+function SubmissionDone({ result, calendarHref, checkoutError }: { result: Result; calendarHref: string | null; checkoutError: string | null }) {
   const emailDeliveryEnabled = useAuthProviders().data?.emailDelivery === true
   return (
     <div className="space-y-4 text-center" role="status">
       <CheckCircle2 className="text-success mx-auto size-12" aria-hidden />
-      <p className="text-lg font-medium">{result.message}</p>
+      <p className="text-lg font-medium">{result.registration?.paymentDue ? 'Your place is held for payment.' : result.message}</p>
+      {checkoutError && <Notice tone="error">{checkoutError}</Notice>}
       {result.registration && (
         <div className="space-y-2">
           {result.registration.status === 'CONFIRMED' && (

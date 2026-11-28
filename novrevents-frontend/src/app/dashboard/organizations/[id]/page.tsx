@@ -11,7 +11,7 @@ import { ImageUpload } from '@/components/image-upload'
 import { EmptyState, ErrorState, LoadingState } from '@/components/states'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Input, NativeSelect, Textarea } from '@/components/ui/input'
+import { Input, Select, Textarea } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { Avatar } from '@/components/ui/primitives'
 import { useSession } from '@/hooks/use-session'
@@ -170,7 +170,7 @@ function Members({ org }: { org: Organization }) {
             <label htmlFor="member-role" className="sr-only">
               Role
             </label>
-            <NativeSelect
+            <Select
               id="member-role"
               className="sm:w-36"
               value={role}
@@ -178,7 +178,7 @@ function Members({ org }: { org: Organization }) {
             >
               <option value="MEMBER">Member</option>
               <option value="ADMIN">Admin</option>
-            </NativeSelect>
+            </Select>
             <Button type="submit" loading={add.isPending}>
               <UserPlus /> Add
             </Button>
@@ -204,7 +204,7 @@ function Members({ org }: { org: Organization }) {
                     <p className="text-muted-foreground text-xs">@{member.username}</p>
                   </div>
                   {isAdmin && !isMe ? (
-                    <NativeSelect
+                    <Select
                       aria-label={`Role for ${member.displayName}`}
                       className="h-9 w-32"
                       value={member.role}
@@ -215,7 +215,7 @@ function Members({ org }: { org: Organization }) {
                       <option value="MEMBER">Member</option>
                       <option value="ADMIN">Admin</option>
                       {org.role === 'OWNER' && <option value="OWNER">Owner</option>}
-                    </NativeSelect>
+                    </Select>
                   ) : (
                     <Badge variant={member.role === 'OWNER' ? 'default' : 'secondary'}>
                       {enumLabel(member.role)}

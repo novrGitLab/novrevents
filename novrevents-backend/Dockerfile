@@ -29,6 +29,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends tini ca-certifi
 COPY --from=build --chown=node:node /app/package.json ./
 COPY --from=build --chown=node:node /app/node_modules ./node_modules
 COPY --from=build --chown=node:node /app/dist ./dist
+COPY --chown=node:node assets ./assets
 COPY --from=build --chown=node:node /app/prisma ./prisma
 COPY --from=build --chown=node:node /app/prisma7.config.ts ./
 

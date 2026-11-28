@@ -23,6 +23,14 @@ services:
       timeout: 3s
       retries: 20
 
+  mailpit:
+    image: axllent/mailpit:v1.27
+    profiles: ['mail']
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:11025:1025'
+      - '127.0.0.1:18025:8025'
+
   # Optional S3-compatible object storage for exercising STORAGE_DRIVER=s3 locally.
   minio:
     image: minio/minio:latest

@@ -1,6 +1,7 @@
 'use client'
 
 import { ArrowLeft, ExternalLink } from '@/components/ui/icons'
+import { Select } from '@/components/ui/input'
 import Link from 'next/link'
 import { useParams, usePathname, useRouter } from 'next/navigation'
 import { EventHeaderActions } from '@/components/events/event-actions'
@@ -166,7 +167,7 @@ export default function EventWorkspaceLayout({ children }: { children: React.Rea
           <label htmlFor="event-section" className="sr-only">
             Event section
           </label>
-          <select
+          <Select
             id="event-section"
             value={current?.href ?? ''}
             onChange={(changeEvent) => router.push(`${base}${changeEvent.target.value}`)}
@@ -181,7 +182,7 @@ export default function EventWorkspaceLayout({ children }: { children: React.Rea
                 ))}
               </optgroup>
             ))}
-          </select>
+          </Select>
         </div>
       </nav>
       {children}

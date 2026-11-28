@@ -13,7 +13,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { Input, NativeSelect } from '@/components/ui/input'
+import { Input, Select } from '@/components/ui/input'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/primitives'
 import { api, toQuery, unwrap, type Schema } from '@/lib/api/client'
 import { errorMessage } from '@/lib/api/errors'
@@ -239,7 +239,7 @@ export default function ResponsesPage() {
             </Button>
           </form>
           <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
-            <NativeSelect
+            <Select
               aria-label="Decision"
               className="sm:w-40"
               value={decision}
@@ -252,7 +252,7 @@ export default function ResponsesPage() {
               <option value="PENDING">Pending</option>
               <option value="ACCEPTED">Accepted</option>
               <option value="DECLINED">Declined</option>
-            </NativeSelect>
+            </Select>
             <Input
               aria-label="Submitted from"
               type="date"
@@ -273,7 +273,7 @@ export default function ResponsesPage() {
                 setPage(1)
               }}
             />
-            <NativeSelect
+            <Select
               aria-label="Sort"
               className="sm:w-36"
               value={sort}
@@ -282,7 +282,7 @@ export default function ResponsesPage() {
               <option value="newest">Newest</option>
               <option value="oldest">Oldest</option>
               <option value="name">Name</option>
-            </NativeSelect>
+            </Select>
           </div>
         </div>
         {answerFilter && (
@@ -455,7 +455,7 @@ function ChoiceStats({
     <Card>
       <CardHeader className="flex-row items-center justify-between gap-2">
         <CardTitle>Answers</CardTitle>
-        <NativeSelect
+        <Select
           aria-label="Question"
           className="h-8 w-48"
           value={current.fieldKey}
@@ -466,7 +466,7 @@ function ChoiceStats({
               {choice.label}
             </option>
           ))}
-        </NativeSelect>
+        </Select>
       </CardHeader>
       <CardContent>
         <BarsChart

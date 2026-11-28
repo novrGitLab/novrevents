@@ -1,3 +1,4 @@
+import { ticketPriceReady } from '../tickets/pricing.js'
 import { presentGuestInformation } from './guest-information.js'
 import type { z } from 'zod'
 import { appUrl } from '../../config/env.js'
@@ -237,6 +238,7 @@ export async function getEventPage(slug: string, viewerId: string | null, key: s
       id: type.id,
       name: type.name,
       description: type.description,
+      pricingReady: ticketPriceReady(event.isPaid || ticketTypes.some(t=>t.priceKobo > 0),type),
       available: type.capacity === null || type.registeredCount < type.capacity,
     })),
     viewer: {

@@ -186,3 +186,6 @@ export function enumLabel(value: string): string {
   const words = value.replace(/_/g, ' ').toLowerCase()
   return words.charAt(0).toUpperCase() + words.slice(1)
 }
+
+const naira = new Intl.NumberFormat('en-NG', {style:'currency',currency:'NGN'})
+export const formatNaira = (kobo:number) => naira.format(kobo / 100)

@@ -3,6 +3,8 @@ import 'fastify'
 /** The authenticated caller, resolved from the session cookie on every request. */
 export interface AuthContext {
   userId: string
+  mfaPending?: boolean
+  staffSso?: boolean
   sessionId: string
   email: string
   role: 'USER' | 'ADMIN'

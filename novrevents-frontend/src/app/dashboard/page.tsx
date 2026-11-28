@@ -1,7 +1,7 @@
 'use client'
 
 import { useQuery } from '@tanstack/react-query'
-import { ArrowRight, CalendarDays, Compass, Download, MapPin, Plus, QrCode } from '@/components/ui/icons'
+import { ArrowRight, CalendarDays, Compass, Plus, QrCode } from '@/components/ui/icons'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { PageHeader } from '@/components/common'
@@ -10,7 +10,7 @@ import { REGISTRATION_STATUS_VARIANT } from '@/components/events/labels'
 import { FollowedOrganizations } from '@/components/organizations/followed-organizations'
 import { PeopleList } from '@/components/profiles/people'
 import { EmptyState, ErrorState, LoadingState } from '@/components/states'
-import type { MyRegistration } from '@/components/tickets/ticket-view'
+import { TicketView, type MyRegistration } from '@/components/tickets/ticket-view'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Avatar, Skeleton } from '@/components/ui/primitives'
@@ -81,95 +81,20 @@ function DateTile({ startsAt, timezone, solid }: { startsAt: string; timezone: s
   )
 }
 
-/** The soonest upcoming registration, shown as a pass with its real QR code when the ticket is valid. */
 function NextUpCard({ registration }: { registration: MyRegistration }) {
-  const { event, ticket } = registration
-  const ticketBase = `/api/v1/me/registrations/${registration.id}/ticket`
-  const showTicket = registration.status === 'CONFIRMED' && ticket?.status === 'VALID'
+  const confirmed = registration.status === 'CONFIRMED' && registration.ticket?.status === 'VALID'
   return (
-    <section
-      aria-labelledby="next-up-heading"
-      className="bg-card overflow-hidden rounded-xl border shadow-xs"
-    >
-      <div className="grid lg:grid-cols-[minmax(0,1fr)_300px]">
-        <div className="min-w-0 p-5 sm:p-7">
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge variant={REGISTRATION_STATUS_VARIANT[registration.status]}>
-              {STATUS_TEXT[registration.status]}
-            </Badge>
-            <Badge variant="secondary">{registration.ticketType.name}</Badge>
-          </div>
-          <p className="eyebrow mt-5">Up next · {daysUntil(event.startsAt)}</p>
-          <h2 id="next-up-heading" className="text-headline-md sm:text-headline-lg mt-1.5 text-balance">
-            <Link href={`/dashboard/discover/events/${event.slug}`} className="hover:text-brand-text">
-              {event.title}
-            </Link>
-          </h2>
-          <p className="text-muted-foreground mt-1 text-sm">By {event.organizerName}</p>
-          <dl className="mt-6 grid gap-4 border-t pt-5 sm:grid-cols-2">
-            <div className="flex items-center gap-3">
-              <span className="text-primary flex size-6 shrink-0 items-center justify-center rounded-sm">
-                <CalendarDays className="size-4" aria-hidden />
-              </span>
-              <div className="min-w-0">
-                <dt className="sr-only">When</dt>
-                <dd className="text-sm font-medium">{event.whenText}</dd>
-              </div>
-            </div>
-            <div className="flex items-center gap-3">
-              <span className="text-primary flex size-6 shrink-0 items-center justify-center rounded-sm">
-                <MapPin className="size-4" aria-hidden />
-              </span>
-              <div className="min-w-0">
-                <dt className="sr-only">Where</dt>
-                <dd className="text-sm font-medium">{event.whereText}</dd>
-              </div>
-            </div>
-          </dl>
-          {registration.status === 'PENDING' && (
-            <p className="text-muted-foreground mt-5 text-[13px]">
-              The organiser is reviewing your registration. Your ticket appears here if it is approved.
-            </p>
-          )}
-        </div>
-        <div className="flex flex-col items-center justify-center gap-3 border-t border-dashed p-5 sm:p-6 lg:border-t-0 lg:border-l">
-          {showTicket ? (
-            <>
-              <img
-                src={`${ticketBase}?format=svg`}
-                alt={`QR code for ticket ${ticket?.code}`}
-                className="size-40 rounded-lg border bg-white p-2"
-              />
-              <p className="text-muted-foreground font-mono text-xs tracking-wide">{ticket?.code}</p>
-              <p className="text-muted-foreground text-center text-[13px]">
-                Pass holder: <span className="text-foreground font-medium">{registration.attendeeName}</span>
-              </p>
-              <div className="grid w-full gap-2">
-                <Button asChild>
-                  <Link href="/dashboard/tickets">
-                    <QrCode /> View full ticket
-                  </Link>
-                </Button>
-                <Button asChild variant="outline">
-                  <a href={`${ticketBase}?format=pdf`} download>
-                    <Download /> Download PDF
-                  </a>
-                </Button>
-              </div>
-            </>
-          ) : (
-            <>
-              <QrCode className="text-subtle-foreground size-10" aria-hidden />
-              <p className="text-muted-foreground max-w-56 text-center text-[13px]">
-                Your QR ticket appears here once the registration is confirmed.
-              </p>
-              <Button asChild variant="outline" className="w-full">
-                <Link href="/dashboard/registrations">View registration</Link>
-              </Button>
-            </>
-          )}
-        </div>
-      </div>
+    <section aria-labelledby="next-up-heading" className="min-w-0">
+      <SectionHeading
+        id="next-up-heading"
+        title={`Up next · ${daysUntil(registration.event.startsAt)}`}
+        href={confirmed ? '/dashboard/tickets' : '/dashboard/registrations'}
+        linkLabel={confirmed ? 'All tickets' : 'All registrations'}
+      />
+      <TicketView
+        registration={registration}
+        ticketBase={`/api/v1/me/registrations/${registration.id}/ticket`}
+      />
     </section>
   )
 }

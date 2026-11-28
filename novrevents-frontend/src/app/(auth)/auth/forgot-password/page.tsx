@@ -1,5 +1,6 @@
 'use client'
 
+import { LocalInboxLink } from '@/components/auth/local-inbox-link'
 import Link from 'next/link'
 import * as React from 'react'
 import { Field } from '@/components/common'
@@ -30,6 +31,7 @@ export default function ForgotPasswordPage() {
         {sent ? (
           <Notice tone="success" title="Check your inbox">
             If an account exists for {email}, a reset link is on its way. The link expires in one hour.
+            <LocalInboxLink enabled={providers.data?.localInbox}/>
           </Notice>
         ) : providers.isPending ? (
           <LoadingState rows={1} label="Checking email availability" />

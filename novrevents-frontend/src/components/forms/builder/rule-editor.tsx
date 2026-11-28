@@ -3,7 +3,7 @@
 import { Plus, Trash2 } from '@/components/ui/icons'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Input, Label, NativeSelect } from '@/components/ui/input'
+import { Input, Label, Select } from '@/components/ui/input'
 import { Switch } from '@/components/ui/primitives'
 import {
   fieldKind,
@@ -52,7 +52,7 @@ export function RuleEditor({
         >
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant={rule.type === 'EXCLUDE' ? 'destructive' : 'default'}>Rule {index + 1}</Badge>
-            <NativeSelect
+            <Select
               aria-label="Rule type"
               className="h-9 w-48"
               value={rule.type}
@@ -68,7 +68,7 @@ export function RuleEditor({
                   {text.label}
                 </option>
               ))}
-            </NativeSelect>
+            </Select>
             <Input
               aria-label="Rule name"
               className="h-9 min-w-40 flex-1"
@@ -182,7 +182,7 @@ function GroupEditor({
     <div className={cn('space-y-2 rounded-lg border p-3', depth > 1 && 'bg-muted/40')}>
       <div className="flex items-center gap-2 text-sm">
         <span className="text-muted-foreground">Match</span>
-        <NativeSelect
+        <Select
           aria-label="Combine conditions with"
           className="h-8 w-24"
           value={group.combinator}
@@ -190,7 +190,7 @@ function GroupEditor({
         >
           <option value="AND">ALL</option>
           <option value="OR">ANY</option>
-        </NativeSelect>
+        </Select>
         <span className="text-muted-foreground">of these ({group.combinator})</span>
       </div>
       {group.conditions.length === 0 && (
@@ -317,7 +317,7 @@ function ConditionRow({
     }
     if (kind === 'single') {
       return (
-        <NativeSelect
+        <Select
           aria-label="Value"
           className="h-9"
           value={String(condition.value ?? '')}
@@ -328,7 +328,7 @@ function ConditionRow({
               {option.label}
             </option>
           ))}
-        </NativeSelect>
+        </Select>
       )
     }
     if (kind === 'number') {
@@ -369,7 +369,7 @@ function ConditionRow({
   return (
     <div className="bg-card flex flex-col gap-2 rounded-md p-2 sm:flex-row sm:items-center">
       <Label className="sr-only">Question</Label>
-      <NativeSelect
+      <Select
         aria-label="Question"
         className="h-9 sm:w-56"
         value={condition.fieldKey}
@@ -385,8 +385,8 @@ function ConditionRow({
             {item.label}
           </option>
         ))}
-      </NativeSelect>
-      <NativeSelect
+      </Select>
+      <Select
         aria-label="Comparison"
         className="h-9 sm:w-44"
         value={condition.operator}
@@ -400,7 +400,7 @@ function ConditionRow({
             {OPERATOR_LABELS[operator]}
           </option>
         ))}
-      </NativeSelect>
+      </Select>
       <div className="min-w-0 flex-1">{valueInput()}</div>
       <Button variant="ghost" size="icon-sm" aria-label="Remove condition" onClick={onRemove}>
         <Trash2 />

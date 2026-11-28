@@ -119,6 +119,7 @@ export const sessionUserSchema = z
 export const sessionResponse = z
   .object({
     authenticated: z.boolean(),
+    mfaRequired: z.boolean().optional(),
     user: sessionUserSchema.nullable(),
     /** Send as the `X-CSRF-Token` header on every state-changing request. */
     csrfToken: z.string().nullable(),

@@ -1,5 +1,6 @@
 'use client'
 
+import { formatNaira } from '@/lib/format'
 import { useQuery } from '@tanstack/react-query'
 import { Check, X } from '@/components/ui/icons'
 import * as React from 'react'
@@ -118,8 +119,8 @@ function DrawerBody({
       </DialogHeader>
 
       <div className="flex flex-wrap gap-1.5">
-        <Badge variant={REGISTRATION_STATUS_VARIANT[registration.status]}>
-          {enumLabel(registration.status)}
+        <Badge variant={registration.testPaymentVerified ? 'secondary' : REGISTRATION_STATUS_VARIANT[registration.status]}>
+          {registration.testPaymentVerified ? 'Test payment verified' : enumLabel(registration.status)}
         </Badge>
         {registration.checkedInAt ? (
           <Badge variant="success" title={formatDateTime(registration.checkedInAt, timezone)}>
@@ -133,6 +134,7 @@ function DrawerBody({
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
         <dt className="text-muted-foreground">Ticket type</dt>
         <dd>{registration.ticketType.name}</dd>
+          {registration.addOnItems.length > 0 && <><dt>Add-ons</dt><dd>{registration.addOnItems.map(item=><div key={item.id}>{item.name} · {item.priceKobo ? formatNaira(item.priceKobo) : 'Free'}</div>)}</dd></>}
         <dt className="text-muted-foreground">Ticket code</dt>
         <dd className="font-mono text-xs break-all">{registration.ticket?.code ?? 'Not issued'}</dd>
         <dt className="text-muted-foreground">Registered</dt>

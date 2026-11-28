@@ -97,11 +97,11 @@ async function begin(mode: 'register' | 'admin' | 'continue') {
   return { [cookie.name]: cookie.value }
 }
 
-it('registers a verified invited Google identity and signs it into the admin portal', async () => {
+it('keeps an invited Google identity in the member portal', async () => {
   await prisma.adminAccessInvitation.create({
     data: { email, expiresAt: new Date(Date.now() + 60000) },
   })
-  for (const mode of ['continue', 'continue', 'register', 'admin'] as const) {
+  for (const mode of ['continue', 'continue', 'register'] as const) {
     const cookies = await begin(mode)
     const callback = await app.inject({
       method: 'GET',
@@ -109,15 +109,15 @@ it('registers a verified invited Google identity and signs it into the admin por
       query: { state: authorization.searchParams.get('state')!, code: 'local-code-' + mode },
       cookies,
     })
-    expect(callback.headers.location).toBe(ORIGIN + (mode === 'admin' ? '/admin' : mode==='continue'?'/dashboard/tickets':'/auth/welcome'))
+    expect(callback.headers.location).toBe(ORIGIN + (mode==='continue'?'/dashboard/tickets':'/auth/welcome'))
     expect(callback.cookies.some((c) => c.name === env.SESSION_COOKIE_NAME && c.httpOnly)).toBe(
       true,
     )
   }
-  expect(exchanges).toBe(4)
+  expect(exchanges).toBe(3)
   expect(await prisma.user.count({where:{email}})).toBe(1)
   expect(await prisma.user.findUnique({ where: { email } })).toMatchObject({
-    role: 'ADMIN',
+    role: 'USER',
     termsVersion: CONSENT.policyVersion,
   })
 })

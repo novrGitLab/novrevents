@@ -97,8 +97,8 @@ export async function setUserStatus(
               : 'Your account has been reinstated',
           message:
             status === 'SUSPENDED'
-              ? `Your NOVR Events account has been suspended. Reason: ${reason}. Your public events are hidden while the suspension is in place.`
-              : 'Your NOVR Events account is active again.',
+              ? `Your NovrEvents account has been suspended. Reason: ${reason}. Your public events are hidden while the suspension is in place.`
+              : 'Your NovrEvents account is active again.',
         }),
     })
   })
@@ -106,7 +106,21 @@ export async function setUserStatus(
 
 export async function setUserRole(adminId: string, userId: string, role: 'USER' | 'ADMIN') {
   if (adminId === userId) throw badRequest('You cannot change your own role.', 'CANNOT_MODIFY_SELF')
-  const result = await prisma.user.updateMany({ where: { id: userId }, data: { role } })
+  if(role==='ADMIN'){
+    const target=await prisma.user.findUnique({where:{id:userId},select:{email:true,status:true}})
+    if(!target || target.status!=='ACTIVE') throw notFound('Active user')
+    const expiresAt=new Date(Date.now()+7*86400000)
+    await prisma.adminAccessInvitation.upsert({where:{email:target.email},create:{email:target.email,expiresAt},update:{expiresAt}})
+    return
+  }
+  const result=await prisma.$transaction(async tx=>{
+    const target=await tx.user.findUnique({where:{id:userId},select:{email:true}})
+    if(!target) throw notFound('User')
+    await tx.adminAccessInvitation.deleteMany({where:{email:target.email}})
+    await tx.session.updateMany({where:{userId,staffSso:true,revokedAt:null},data:{revokedAt:new Date()}})
+    await tx.authenticator.deleteMany({where:{userId,staff:true}})
+    return tx.user.updateMany({where:{id:userId},data:{role,zohoSubject:null}})
+  })
   if (result.count === 0) throw notFound('User')
 }
 

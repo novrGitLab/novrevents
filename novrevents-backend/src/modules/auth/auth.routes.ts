@@ -56,11 +56,12 @@ const clientMeta = (request: FastifyRequest): service.ClientMeta => ({
 async function sessionPayloadForToken(userId: string, sessionToken: string) {
   const session = await prisma.session.findUniqueOrThrow({
     where: { tokenHash: sha256(sessionToken) },
-    select: { id: true },
+    select: { id: true, mfaPending:true },
   })
   return {
-    authenticated: true,
-    user: await service.getSessionUser(userId),
+    authenticated: !session.mfaPending,
+    mfaRequired: session.mfaPending,
+    user: session.mfaPending ? null : await service.getSessionUser(userId),
     csrfToken: csrfTokenFor(session.id),
   }
 }
@@ -184,28 +185,6 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
   )
 
   app.post(
-    '/auth/admin/login',
-    {
-      schema: { tags: ['Auth'], body: loginBody, response: responses({ 200: sessionResponse }) },
-      config: { rateLimit: limits.auth },
-    },
-    async (request, reply) => {
-      const body = request.body
-      const { userId, sessionToken } = await service.authenticate(
-        'identifier' in body ? body.identifier : body.email,
-        body.password,
-        clientMeta(request),
-      )
-      const session = await sessionPayloadForToken(userId, sessionToken)
-      if (session.user?.role !== 'ADMIN') {
-        await prisma.session.deleteMany({ where: { tokenHash: sha256(sessionToken) } })
-        throw service.invalidCredentials()
-      }
-      setSessionCookie(reply, sessionToken)
-      return session
-    },
-  )
-  app.post(
     '/auth/logout',
     {
       schema: {
@@ -236,8 +215,9 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
     async (request) => {
       if (!request.auth) return { authenticated: false, user: null, csrfToken: null }
       return {
-        authenticated: true,
-        user: await service.getSessionUser(request.auth.userId),
+        authenticated: !request.auth.mfaPending,
+        mfaRequired: !!request.auth.mfaPending,
+        user: request.auth.mfaPending ? null : await service.getSessionUser(request.auth.userId, request.auth.role === 'ADMIN'),
         csrfToken: csrfTokenFor(request.auth.sessionId),
       }
     },

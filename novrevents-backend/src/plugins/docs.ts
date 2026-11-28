@@ -36,9 +36,9 @@ export async function registerDocs(app: FastifyInstance): Promise<void> {
     openapi: {
       openapi: '3.0.3',
       info: {
-        title: 'NOVR Events API',
+        title: 'NovrEvents API',
         description:
-          'REST API for NOVR Events, the cybersecurity event management platform by Cybernovr. ' +
+          'REST API for NovrEvents, the cybersecurity event management platform by Cybernovr. ' +
           'Authentication uses an HTTP-only session cookie; state-changing requests made with a ' +
           'session must also send the `X-CSRF-Token` header returned by `GET /api/v1/auth/session`.',
         version: '1.0.0',

@@ -21,6 +21,7 @@ services:
       - path: ${NOVREVENTS_CONFIG_DIR:?Set NOVREVENTS_CONFIG_DIR}/api.env
         format: raw
     environment:
+      PAYSTACK_MODE: test
       NODE_ENV: production
       APP_URL: https://event.cybernovr.com
       CORS_ORIGINS: https://event.cybernovr.com

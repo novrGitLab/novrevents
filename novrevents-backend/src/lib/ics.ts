@@ -63,7 +63,7 @@ export function buildCalendar(event: CalendarEvent): string {
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//NOVR Events//Event calendar//EN',
+    'PRODID:-//NovrEvents//Event calendar//EN',
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
     'BEGIN:VEVENT',
