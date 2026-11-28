@@ -408,6 +408,9 @@
           "emailVerified": {
             "type": "boolean"
           },
+          "staffInvitationExpiresAt": {
+            "nullable": true
+          },
           "suspendedAt": {
             "nullable": true
           },
@@ -439,6 +442,7 @@
           "role",
           "status",
           "emailVerified",
+          "staffInvitationExpiresAt",
           "suspendedAt",
           "suspendedReason",
           "lastLoginAt",
@@ -5660,6 +5664,11 @@
           "emailVerified": {
             "type": "boolean"
           },
+          "staffInvitationExpiresAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time"
+          },
           "suspendedAt": {
             "nullable": true,
             "type": "string",
@@ -5698,6 +5707,7 @@
           "role",
           "status",
           "emailVerified",
+          "staffInvitationExpiresAt",
           "suspendedAt",
           "suspendedReason",
           "lastLoginAt",
@@ -12533,6 +12543,15 @@
             "in": "query",
             "name": "pageSize",
             "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 20
+            },
+            "in": "query",
+            "name": "state",
+            "required": false
           }
         ],
         "responses": {
@@ -12784,6 +12803,15 @@
             },
             "in": "query",
             "name": "pageSize",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 20
+            },
+            "in": "query",
+            "name": "state",
             "required": false
           }
         ],
@@ -14058,7 +14086,10 @@
               "type": "string",
               "enum": [
                 "RECONCILE",
-                "PAID"
+                "PAID",
+                "TEST_PAID",
+                "OPEN",
+                "CLOSED"
               ]
             },
             "in": "query",
@@ -14094,12 +14125,17 @@
                             "type": "integer",
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time"
                           }
                         },
                         "required": [
                           "reference",
                           "title",
-                          "amountKobo"
+                          "amountKobo",
+                          "createdAt"
                         ],
                         "additionalProperties": false
                       }
@@ -27685,6 +27721,19 @@
             },
             "in": "query",
             "name": "pageSize",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "NEW",
+                "CONTACTED",
+                "CLOSED"
+              ]
+            },
+            "in": "query",
+            "name": "status",
             "required": false
           }
         ],

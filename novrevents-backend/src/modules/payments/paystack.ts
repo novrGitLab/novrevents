@@ -188,10 +188,17 @@ export const paymentRoutes: FastifyPluginAsyncZod = async (app) => {
       schema: {
         tags: ['Admin'],
         ...secured,
-        querystring: paginationQuery.extend({ outcome: z.enum(['RECONCILE', 'PAID']) }),
+        querystring: paginationQuery.extend({
+          outcome: z.enum(['RECONCILE', 'PAID', 'TEST_PAID', 'OPEN', 'CLOSED']),
+        }),
         response: responses({
           200: paginated(
-            z.object({ reference: z.string(), title: z.string(), amountKobo: z.number().int() }),
+            z.object({
+              reference: z.string(),
+              title: z.string(),
+              amountKobo: z.number().int(),
+              createdAt: z.date(),
+            }),
           ),
         }),
       },
@@ -204,6 +211,7 @@ export const paymentRoutes: FastifyPluginAsyncZod = async (app) => {
           where: { outcome },
           select: {
             reference: true,
+            createdAt: true,
             registration: { select: { amountKobo: true, event: { select: { title: true } } } },
           },
           orderBy: [{ createdAt: 'desc' }, { reference: 'desc' }],
@@ -214,6 +222,7 @@ export const paymentRoutes: FastifyPluginAsyncZod = async (app) => {
       return pageOf(
         rows.map((row) => ({
           reference: row.reference,
+          createdAt: row.createdAt,
           title: row.registration.event.title,
           amountKobo: row.registration.amountKobo ?? 0,
         })),

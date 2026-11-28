@@ -31,7 +31,7 @@ export async function listUsers(query: {
   const [rows, total] = await Promise.all([
     prisma.user.findMany({
       where,
-      orderBy: { createdAt: 'desc' },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       skip: (query.page - 1) * query.pageSize,
       take: query.pageSize,
       include: {
@@ -41,8 +41,14 @@ export async function listUsers(query: {
     }),
     prisma.user.count({ where }),
   ])
+  const invitations = await prisma.adminAccessInvitation.findMany({
+    where: { email: { in: rows.map((user) => user.email) }, expiresAt: { gt: new Date() } },
+    select: { email: true, expiresAt: true },
+  })
+  const expiryByEmail = new Map(invitations.map((invitation) => [invitation.email, invitation.expiresAt]))
   return {
     items: rows.map((user) => ({
+      staffInvitationExpiresAt: expiryByEmail.get(user.email) ?? null,
       id: user.id,
       email: user.email,
       username: user.profile?.username ?? '',
@@ -148,7 +154,7 @@ export async function listEvents(query: {
   const [rows, total] = await Promise.all([
     prisma.event.findMany({
       where,
-      orderBy: { createdAt: 'desc' },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       skip: (query.page - 1) * query.pageSize,
       take: query.pageSize,
       include: {
@@ -232,7 +238,7 @@ export async function listReports(query: {
   const [rows, total] = await Promise.all([
     prisma.eventReport.findMany({
       where,
-      orderBy: { createdAt: 'desc' },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       skip: (query.page - 1) * query.pageSize,
       take: query.pageSize,
       include: { event: { select: { id: true, slug: true, title: true, moderationStatus: true } } },
@@ -288,7 +294,7 @@ export async function listOrganizations(query: {
   const [rows, total] = await Promise.all([
     prisma.organization.findMany({
       where,
-      orderBy: { createdAt: 'desc' },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       skip: (query.page - 1) * query.pageSize,
       take: query.pageSize,
       include: { _count: { select: { members: true, events: true } } },
@@ -403,7 +409,7 @@ export async function listAuditLogs(query: {
   const [rows, total] = await Promise.all([
     prisma.auditLog.findMany({
       where,
-      orderBy: { createdAt: 'desc' },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       skip: (query.page - 1) * query.pageSize,
       take: query.pageSize,
       include: { actor: { select: { email: true, profile: { select: { username: true } } } } },

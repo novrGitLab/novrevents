@@ -1,7 +1,7 @@
 'use client'
 
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Search } from '@/components/ui/icons'
+import { StaffTable, StaffFilters, StaffSearch, StaffReview } from '@/components/admin/staff-register'
 import Link from 'next/link'
 import * as React from 'react'
 import { toast } from 'sonner'
@@ -9,16 +9,19 @@ import { PageHeader, Pagination, useConfirm } from '@/components/common'
 import { EmptyState, ErrorState, LoadingState } from '@/components/states'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Input, Select } from '@/components/ui/input'
+import { ChoiceSelect } from '@/components/ui/choice-select'
 import { PayoutAccount } from '@/components/admin/payout-account'
 import { Avatar } from '@/components/ui/primitives'
 import { useSession } from '@/hooks/use-session'
 import { api, unwrap } from '@/lib/api/client'
 import { errorMessage } from '@/lib/api/errors'
 import { keys } from '@/lib/api/keys'
-import { cn } from '@/lib/utils'
 import { formatDate, relativeTime } from '@/lib/format'
 import { useAuthProviders } from '@/lib/auth-providers'
+
+function accountName(user: { displayName: string; email: string }) {
+  return user.displayName && user.displayName !== 'Event guest' ? user.displayName : user.email
+}
 
 export default function AdminUsersPage() {
   const emailDeliveryEnabled = useAuthProviders().data?.emailDelivery === true
@@ -28,66 +31,77 @@ export default function AdminUsersPage() {
   const [q, setQ] = React.useState('')
   const [search, setSearch] = React.useState('')
   const [status, setStatus] = React.useState<'' | 'ACTIVE' | 'SUSPENDED'>('')
+  const [role, setRole] = React.useState<'' | 'USER' | 'ADMIN'>('')
+  const totals = useQuery({
+    queryKey: keys.admin('stats'),
+    queryFn: () => unwrap(api.GET('/api/v1/admin/stats')),
+  }).data
   const [page, setPage] = React.useState(1)
-  const params = { page, pageSize: 25, q: search || undefined, status: status || undefined }
+  const params = {
+    page,
+    pageSize: 25,
+    q: search || undefined,
+    role: role || undefined,
+    status: status || undefined,
+  }
   const query = useQuery({
     queryKey: keys.admin('users', params),
     queryFn: () => unwrap(api.GET('/api/v1/admin/users', { params: { query: params } })),
     placeholderData: (previous) => previous,
   })
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ['admin', 'users'] })
+  const refresh = () => queryClient.invalidateQueries({ queryKey: ['admin'] })
 
   return (
     <>
-      <PageHeader
-        title="Users"
-        description={
-          query.data
-            ? `${query.data.total} account${query.data.total === 1 ? '' : 's'}. Suspended people cannot sign in and their public events are hidden.`
-            : 'Every account on NovrEvents.'
-        }
+      <PageHeader title="Users" description="Find a member, review their activity and manage access." />
+      <StaffFilters
+        label="Account status"
+        value={status}
+        options={[
+          { value: '', label: 'All accounts', count: totals?.users },
+          { value: 'ACTIVE', label: 'Active', count: totals && totals.users - totals.suspendedUsers },
+          { value: 'SUSPENDED', label: 'Suspended', count: totals?.suspendedUsers },
+        ]}
+        onChange={(value) => {
+          setStatus(value)
+          setPage(1)
+        }}
       />
-      <div className="mb-4 flex flex-col gap-2 sm:flex-row">
-        <form
-          className="flex flex-1 gap-2"
-          onSubmit={(event) => {
-            event.preventDefault()
-            setSearch(q.trim())
+      <StaffSearch
+        label="Find an account"
+        placeholder="Name, username or email"
+        value={q}
+        onChange={setQ}
+        onSubmit={() => {
+          setSearch(q.trim())
+          setPage(1)
+        }}
+        onClear={
+          search || role || status || q
+            ? () => {
+                setQ('')
+                setSearch('')
+                setStatus('')
+                setRole('')
+                setPage(1)
+              }
+            : undefined
+        }
+      >
+        <ChoiceSelect
+          label="Access level"
+          value={role}
+          options={[
+            { value: '', label: 'All roles' },
+            { value: 'USER', label: 'Member' },
+            { value: 'ADMIN', label: 'Administrator' },
+          ]}
+          onChange={(v) => {
+            setRole(v)
             setPage(1)
           }}
-        >
-          <div className="relative min-w-0 flex-1">
-            <Search
-              className="text-subtle-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
-              aria-hidden
-            />
-            <Input
-              type="search"
-              aria-label="Search users"
-              placeholder="Email, username or name"
-              className="pl-9"
-              value={q}
-              onChange={(event) => setQ(event.target.value)}
-            />
-          </div>
-          <Button type="submit" variant="outline">
-            Search
-          </Button>
-        </form>
-        <Select
-          aria-label="Status"
-          className="sm:w-40"
-          value={status}
-          onChange={(event) => {
-            setStatus(event.target.value as typeof status)
-            setPage(1)
-          }}
-        >
-          <option value="">All users</option>
-          <option value="ACTIVE">Active</option>
-          <option value="SUSPENDED">Suspended</option>
-        </Select>
-      </div>
+        />
+      </StaffSearch>
       {query.isPending ? (
         <LoadingState rows={5} />
       ) : query.isError ? (
@@ -96,85 +110,177 @@ export default function AdminUsersPage() {
         <EmptyState compact title="No users found" description="Try another search or status." />
       ) : (
         <>
-          <ul className="bg-card divide-y rounded-lg border shadow-xs">
-            {query.data.items.map((user) => (
-              <li
-                key={user.id}
-                className={cn(
-                  'flex flex-col gap-3 px-4 py-4 sm:px-5 lg:flex-row lg:items-center',
-                  user.status === 'SUSPENDED' && 'bg-destructive/[0.03]',
-                )}
-              >
-                <div className="flex min-w-0 flex-1 items-start gap-3">
-                  <Avatar src={user.avatarUrl} name={user.displayName} className="size-9" />
-                  <div className="min-w-0 flex-1">
-                    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold">
-                      {user.displayName}
-                      <Link
-                        href={`/u/${user.username}`}
-                        className="text-muted-foreground hover:text-brand-text text-[13px] font-normal"
-                      >
-                        @{user.username}
-                      </Link>
-                      {user.role === 'ADMIN' && <Badge variant="brand">Admin</Badge>}
-                      {!user.emailVerified && <Badge variant="warning">Unverified</Badge>}
-                      {user.status === 'SUSPENDED' && <Badge variant="destructive">Suspended</Badge>}
-                    </p>
-                    <p className="text-muted-foreground truncate text-[13px]">{user.email}</p>
-                    {user.suspendedReason && (
-                      <p className="text-destructive mt-0.5 text-xs">Reason: {user.suspendedReason}</p>
+          <StaffTable
+            label="User directory"
+            rows={query.data.items}
+            rowKey={(user) => user.id}
+            columns={[
+              {
+                label: 'Account',
+                width: '33%',
+                cell: (user) => (
+                  <div className="flex min-w-0 items-center gap-3">
+                    <Avatar src={user.avatarUrl} name={accountName(user)} className="size-9 shrink-0" />
+                    <div className="min-w-0">
+                      <strong>{accountName(user)}</strong>
+                      <small>{accountName(user) === user.email ? '@' + user.username : user.email}</small>
+                    </div>
+                  </div>
+                ),
+              },
+              {
+                label: 'Access',
+                cell: (user) => (
+                  <>
+                    <strong>{user.role === 'ADMIN' ? 'Administrator' : 'Member'}</strong>
+                    <small>{user.emailVerified ? 'Verified email' : 'Unverified email'}</small>
+                    {user.staffInvitationExpiresAt && <small>Staff invitation pending</small>}
+                  </>
+                ),
+              },
+              {
+                label: 'Status',
+                cell: (user) => (
+                  <Badge variant={user.status === 'SUSPENDED' ? 'destructive' : 'secondary'}>
+                    {user.status === 'SUSPENDED' ? 'Suspended' : 'Active'}
+                  </Badge>
+                ),
+              },
+              { label: 'Joined', cell: (user) => <>{formatDate(user.createdAt)}</> },
+              {
+                label: 'Account review',
+                cell: (user) => (
+                  <StaffReview
+                    title={accountName(user)}
+                    description={accountName(user) === user.email ? 'Member account' : user.email}
+                  >
+                    <Link className="text-brand-text underline" href={'/u/' + user.username}>
+                      @{user.username}
+                    </Link>
+                    <dl>
+                      <div>
+                        <dt>Events</dt>
+                        <dd>{user.eventCount}</dd>
+                      </div>
+                      <div>
+                        <dt>Registrations</dt>
+                        <dd>{user.registrationCount}</dd>
+                      </div>
+                      <div>
+                        <dt>Joined</dt>
+                        <dd>{formatDate(user.createdAt)}</dd>
+                      </div>
+                      <div>
+                        <dt>Last sign-in</dt>
+                        <dd>{user.lastLoginAt ? relativeTime(user.lastLoginAt) : 'Never'}</dd>
+                      </div>
+                    </dl>
+                    {user.staffInvitationExpiresAt && (
+                      <p>Staff invitation expires {formatDate(user.staffInvitationExpiresAt)}.</p>
                     )}
-                  </div>
-                </div>
-                <dl className="text-muted-foreground grid grid-cols-2 gap-3 pl-12 text-xs sm:grid-cols-4 sm:gap-4 lg:w-[360px] lg:shrink-0 lg:pl-0">
-                  <div>
-                    <dt className="eyebrow">Joined</dt>
-                    <dd className="text-foreground mt-0.5 whitespace-nowrap">{formatDate(user.createdAt)}</dd>
-                  </div>
-                  <div>
-                    <dt className="eyebrow">Last seen</dt>
-                    <dd className="text-foreground mt-0.5 whitespace-nowrap">
-                      {user.lastLoginAt ? relativeTime(user.lastLoginAt) : 'Never'}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="eyebrow">Events</dt>
-                    <dd className="text-foreground mt-0.5 tabular-nums">{user.eventCount}</dd>
-                  </div>
-                  <div>
-                    <dt className="eyebrow">Regs.</dt>
-                    <dd className="text-foreground mt-0.5 tabular-nums">{user.registrationCount}</dd>
-                  </div>
-                </dl>
-                <div className="flex flex-wrap items-center gap-2 pl-12 lg:w-[220px] lg:shrink-0 lg:justify-end lg:pl-0">
-                  <PayoutAccount id={user.id} name={user.displayName} />
-                  {user.id === me?.id && <span className="text-muted-foreground text-xs">This is you</span>}
-                  {user.id !== me?.id && (
-                    <>
-                      {user.status === 'ACTIVE' ? (
+                    {user.suspendedReason && <p>Suspension reason · {user.suspendedReason}</p>}
+                    <PayoutAccount id={user.id} name={accountName(user)} />
+                    {user.id === me?.id && <span className="text-muted-foreground text-xs">This is you</span>}
+                    {user.id !== me?.id && (
+                      <>
+                        {user.status === 'ACTIVE' ? (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="text-destructive"
+                            onClick={() =>
+                              confirm(
+                                {
+                                  title: `Suspend ${accountName(user)}?`,
+                                  description: `They are signed out everywhere, cannot sign in, and their public events are hidden.${emailDeliveryEnabled ? ' They are emailed the reason.' : ''}`,
+                                  confirmLabel: 'Suspend',
+                                  destructive: true,
+                                  reasonLabel: 'Reason',
+                                  reasonRequired: true,
+                                },
+                                async (reason) => {
+                                  try {
+                                    await unwrap(
+                                      api.POST('/api/v1/admin/users/{id}/status', {
+                                        params: { path: { id: user.id } },
+                                        body: { status: 'SUSPENDED', reason },
+                                      }),
+                                    )
+                                    toast.success('User suspended')
+                                    await refresh()
+                                  } catch (error) {
+                                    toast.error(errorMessage(error))
+                                    throw error
+                                  }
+                                },
+                              )
+                            }
+                          >
+                            Suspend
+                          </Button>
+                        ) : (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={async () => {
+                              try {
+                                await unwrap(
+                                  api.POST('/api/v1/admin/users/{id}/status', {
+                                    params: { path: { id: user.id } },
+                                    body: { status: 'ACTIVE', reason: null },
+                                  }),
+                                )
+                                toast.success('User reinstated')
+                                await refresh()
+                              } catch (error) {
+                                toast.error(errorMessage(error))
+                              }
+                            }}
+                          >
+                            Reinstate
+                          </Button>
+                        )}
                         <Button
-                          variant="outline"
+                          variant="ghost"
                           size="sm"
-                          className="text-destructive"
                           onClick={() =>
                             confirm(
                               {
-                                title: `Suspend ${user.displayName}?`,
-                                description: `They are signed out everywhere, cannot sign in, and their public events are hidden.${emailDeliveryEnabled ? ' They are emailed the reason.' : ''}`,
-                                confirmLabel: 'Suspend',
-                                destructive: true,
-                                reasonLabel: 'Reason',
-                                reasonRequired: true,
+                                title:
+                                  user.role === 'ADMIN'
+                                    ? `Remove admin access from ${accountName(user)}?`
+                                    : user.staffInvitationExpiresAt
+                                      ? 'Cancel this staff invitation?'
+                                      : `Invite ${accountName(user)} to the staff portal?`,
+                                description:
+                                  'Administrators can moderate events, suspend users and change platform settings.',
+                                confirmLabel:
+                                  user.role === 'ADMIN'
+                                    ? 'Remove admin'
+                                    : user.staffInvitationExpiresAt
+                                      ? 'Cancel invitation'
+                                      : 'Invite to staff portal',
                               },
-                              async (reason) => {
+                              async () => {
                                 try {
                                   await unwrap(
-                                    api.POST('/api/v1/admin/users/{id}/status', {
+                                    api.POST('/api/v1/admin/users/{id}/role', {
                                       params: { path: { id: user.id } },
-                                      body: { status: 'SUSPENDED', reason },
+                                      body: {
+                                        role:
+                                          user.role === 'ADMIN' || user.staffInvitationExpiresAt
+                                            ? 'USER'
+                                            : 'ADMIN',
+                                      },
                                     }),
                                   )
-                                  toast.success('User suspended')
+                                  toast.success(
+                                    user.role === 'ADMIN'
+                                      ? 'Staff access removed'
+                                      : user.staffInvitationExpiresAt
+                                        ? 'Invitation cancelled'
+                                        : 'Staff invitation created',
+                                  )
                                   await refresh()
                                 } catch (error) {
                                   toast.error(errorMessage(error))
@@ -184,69 +290,19 @@ export default function AdminUsersPage() {
                             )
                           }
                         >
-                          Suspend
+                          {user.role === 'ADMIN'
+                            ? 'Remove admin'
+                            : user.staffInvitationExpiresAt
+                              ? 'Cancel invitation'
+                              : 'Invite to staff portal'}
                         </Button>
-                      ) : (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={async () => {
-                            try {
-                              await unwrap(
-                                api.POST('/api/v1/admin/users/{id}/status', {
-                                  params: { path: { id: user.id } },
-                                  body: { status: 'ACTIVE', reason: null },
-                                }),
-                              )
-                              toast.success('User reinstated')
-                              await refresh()
-                            } catch (error) {
-                              toast.error(errorMessage(error))
-                            }
-                          }}
-                        >
-                          Reinstate
-                        </Button>
-                      )}
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() =>
-                          confirm(
-                            {
-                              title:
-                                user.role === 'ADMIN'
-                                  ? `Remove admin access from ${user.displayName}?`
-                                  : `Invite ${user.displayName} to the staff portal?`,
-                              description:
-                                'Administrators can moderate events, suspend users and change platform settings.',
-                              confirmLabel: user.role === 'ADMIN' ? 'Remove admin' : 'Invite to staff portal',
-                            },
-                            async () => {
-                              try {
-                                await unwrap(
-                                  api.POST('/api/v1/admin/users/{id}/role', {
-                                    params: { path: { id: user.id } },
-                                    body: { role: user.role === 'ADMIN' ? 'USER' : 'ADMIN' },
-                                  }),
-                                )
-                                await refresh()
-                              } catch (error) {
-                                toast.error(errorMessage(error))
-                                throw error
-                              }
-                            },
-                          )
-                        }
-                      >
-                        {user.role === 'ADMIN' ? 'Remove admin' : 'Invite to staff portal'}
-                      </Button>
-                    </>
-                  )}
-                </div>
-              </li>
-            ))}
-          </ul>
+                      </>
+                    )}
+                  </StaffReview>
+                ),
+              },
+            ]}
+          />
           <Pagination
             page={query.data.page}
             totalPages={query.data.totalPages}

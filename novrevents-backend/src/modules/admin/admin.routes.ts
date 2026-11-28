@@ -31,6 +31,7 @@ const adminUserSchema = z
     role: z.enum(['USER', 'ADMIN']),
     status: z.enum(['ACTIVE', 'SUSPENDED']),
     emailVerified: z.boolean(),
+    staffInvitationExpiresAt: z.date().nullable(),
     suspendedAt: z.date().nullable(),
     suspendedReason: z.string().nullable(),
     lastLoginAt: z.date().nullable(),

@@ -9,7 +9,7 @@ import { PageHeader, Pagination, useConfirm } from '@/components/common'
 import { EmptyState, ErrorState, LoadingState } from '@/components/states'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/primitives'
+import { StaffFilters, StaffTable, StaffReview } from '@/components/admin/staff-register'
 import { api, unwrap } from '@/lib/api/client'
 import { errorMessage } from '@/lib/api/errors'
 import { keys } from '@/lib/api/keys'
@@ -57,19 +57,19 @@ export default function AdminReportsPage() {
         title="Reports"
         description="Abuse reports from users and visitors. To remove an event, use the Events page."
       />
-      <Tabs
+      <StaffFilters
+        label="Report status"
         value={status}
-        onValueChange={(value) => {
-          setStatus(value as Status)
+        options={[
+          { value: 'OPEN', label: 'Open' },
+          { value: 'RESOLVED', label: 'Resolved' },
+          { value: 'DISMISSED', label: 'Dismissed' },
+        ]}
+        onChange={(v) => {
+          setStatus(v)
           setPage(1)
         }}
-      >
-        <TabsList>
-          <TabsTrigger value="OPEN">Open</TabsTrigger>
-          <TabsTrigger value="RESOLVED">Resolved</TabsTrigger>
-          <TabsTrigger value="DISMISSED">Dismissed</TabsTrigger>
-        </TabsList>
-      </Tabs>
+      />
       <div className="mt-6">
         {query.isPending ? (
           <LoadingState rows={4} />
@@ -84,53 +84,53 @@ export default function AdminReportsPage() {
           />
         ) : (
           <>
-            <ul className="bg-card divide-y rounded-lg border shadow-xs">
-              {query.data.items.map((report) => (
-                <li key={report.id} className="px-4 py-4 sm:px-5">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Badge variant="destructive">{enumLabel(report.reason)}</Badge>
-                    <Link href={`/events/${report.event.slug}`} className="hover:text-brand-text text-sm font-semibold">
-                      {report.event.title}
-                    </Link>
-                    {report.event.moderationStatus !== 'CLEAR' && (
-                      <Badge variant="secondary">Event {report.event.moderationStatus.toLowerCase()}</Badge>
-                    )}
-                    <span className="text-muted-foreground ml-auto text-xs whitespace-nowrap">
-                      {formatDateTime(report.createdAt)}
-                    </span>
-                  </div>
-                  {report.details && (
-                    <blockquote className="border-primary/40 bg-muted/50 mt-3 border-l-2 px-3 py-2 text-sm whitespace-pre-line">
-                      {report.details}
-                    </blockquote>
-                  )}
-                  <p className="text-muted-foreground mt-2 text-xs">
-                    {report.isAnonymous ? 'Anonymous visitor' : 'Signed-in user'}
-                    {report.reporterEmail && ` · contact: ${report.reporterEmail}`}
-                  </p>
-                  {report.resolutionNote && (
-                    <p className="mt-1 text-xs">
-                      <span className="font-medium">Moderator note:</span> {report.resolutionNote}
-                    </p>
-                  )}
-                  {report.status === 'OPEN' && (
-                    <div className="mt-3 flex flex-wrap gap-2">
-                      <Button size="sm" variant="outline" onClick={() => resolve(report.id, 'RESOLVED')}>
-                        Resolve
-                      </Button>
-                      <Button size="sm" variant="ghost" onClick={() => resolve(report.id, 'DISMISSED')}>
-                        Dismiss
-                      </Button>
-                      <Button asChild size="sm" variant="ghost">
-                        <Link href={`/admin/events?q=${encodeURIComponent(report.event.title)}`}>
-                          Moderate event
-                        </Link>
-                      </Button>
-                    </div>
-                  )}
-                </li>
-              ))}
-            </ul>
+            <StaffTable
+              label="Event reports"
+              rows={query.data.items}
+              rowKey={(r) => r.id}
+              columns={[
+                {
+                  label: 'Reported event',
+                  width: '32%',
+                  cell: (r) => (
+                    <>
+                      <strong>{r.event.title}</strong>
+                      <small>{enumLabel(r.event.moderationStatus)}</small>
+                    </>
+                  ),
+                },
+                { label: 'Reason', cell: (r) => <Badge variant="warning">{enumLabel(r.reason)}</Badge> },
+                {
+                  label: 'Reported by',
+                  cell: (r) => r.reporterEmail || (r.isAnonymous ? 'Anonymous visitor' : 'Signed-in member'),
+                },
+                { label: 'Received', cell: (r) => formatDateTime(r.createdAt) },
+                {
+                  label: 'Case',
+                  cell: (report) => (
+                    <StaffReview title={report.event.title} description={enumLabel(report.reason)}>
+                      {report.details && <p>{report.details}</p>}
+                      {report.resolutionNote && <p>Moderator note · {report.resolutionNote}</p>}
+                      {report.status === 'OPEN' && (
+                        <div className="mt-3 flex flex-wrap gap-2">
+                          <Button size="sm" variant="outline" onClick={() => resolve(report.id, 'RESOLVED')}>
+                            Resolve
+                          </Button>
+                          <Button size="sm" variant="ghost" onClick={() => resolve(report.id, 'DISMISSED')}>
+                            Dismiss
+                          </Button>
+                          <Button asChild size="sm" variant="ghost">
+                            <Link href={`/admin/events?q=${encodeURIComponent(report.event.title)}`}>
+                              Moderate event
+                            </Link>
+                          </Button>
+                        </div>
+                      )}
+                    </StaffReview>
+                  ),
+                },
+              ]}
+            />
             <Pagination
               page={query.data.page}
               totalPages={query.data.totalPages}

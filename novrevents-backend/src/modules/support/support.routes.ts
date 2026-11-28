@@ -84,18 +84,20 @@ export const supportRoutes: FastifyPluginAsyncZod = async (app) => {
       schema: {
         tags: ['Admin'],
         ...secured,
-        querystring: paginationQuery,
+        querystring: paginationQuery.extend({ status: status.optional() }),
         response: responses({ 200: paginated(entry) }),
       },
     },
     async (req) => {
-      const { page, pageSize } = req.query
+      const { page, pageSize, status } = req.query
+      const where = { status }
       const [items, total] = await prisma.$transaction([
         prisma.supportRequest.findMany({
+          where,
           ...skipTake(page, pageSize),
           orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         }),
-        prisma.supportRequest.count(),
+        prisma.supportRequest.count({ where }),
       ])
       return pageOf(
         items.map((item) => entry.parse(item)),

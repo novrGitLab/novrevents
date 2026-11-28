@@ -1,0 +1,60 @@
+.choice-field {
+  min-width: 0;
+}
+.choice-field label {
+  display: block;
+  color: var(--muted-foreground);
+  font-size: 0.8rem;
+  font-weight: 600;
+  margin-bottom: 0.35rem;
+}
+.choice-trigger,
+.choice-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  text-align: left;
+}
+.choice-trigger {
+  width: 100%;
+  min-height: 3rem;
+  border: 1px solid var(--input);
+  border-radius: var(--control-radius);
+  background: var(--card);
+  color: var(--foreground);
+  padding: 0.55rem 0.85rem;
+  font-size: 0.875rem;
+}
+.choice-trigger:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.choice-trigger:disabled {
+  opacity: 0.65;
+}
+.choice-popover {
+  z-index: 60;
+  min-width: var(--radix-select-trigger-width);
+  max-height: var(--radix-select-content-available-height);
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--control-radius);
+  background: var(--card);
+  padding: 0.25rem;
+  box-shadow: var(--shadow-md);
+}
+.choice-option {
+  position: relative;
+  cursor: pointer;
+  min-height: 2.65rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.5rem;
+  font-size: 0.875rem;
+}
+.choice-option[data-highlighted],
+.choice-option[data-state='checked'] {
+  background: var(--brand-soft);
+  color: var(--brand-text);
+  outline: none;
+}
