@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { DirectoryArt } from '@/components/admin/directory-art'
+import { StaffFilters } from '@/components/admin/staff-register'
 import { MailSender } from '@/components/admin/mail-sender'
 import { Plus } from '@/components/ui/icons'
 import * as React from 'react'
@@ -26,6 +27,7 @@ type Settings = {
 }
 
 export default function AdminSettingsPage() {
+  const [section, setSection] = React.useState<'platform' | 'directory' | 'mail'>('platform')
   const query = useQuery({
     queryKey: keys.admin('settings'),
     queryFn: () => unwrap(api.GET('/api/v1/admin/settings')),
@@ -36,8 +38,20 @@ export default function AdminSettingsPage() {
         title="Configuration"
         description="Platform-wide settings. Changes apply within seconds and are recorded in the audit log."
       />
-      <MailSender />
-      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
+      <StaffFilters
+        label="Configuration section"
+        value={section}
+        onChange={setSection}
+        options={[
+          { value: 'platform', label: 'Platform' },
+          { value: 'directory', label: 'Event directory' },
+          { value: 'mail', label: 'Email delivery' },
+        ]}
+      />
+      <div hidden={section !== 'mail'}>
+        <MailSender />
+      </div>
+      <div hidden={section !== 'platform'}>
         {query.isPending ? (
           <LoadingState rows={4} />
         ) : query.isError ? (
@@ -45,8 +59,12 @@ export default function AdminSettingsPage() {
         ) : (
           <SettingsForm settings={query.data} />
         )}
-        <Categories />
-        <DirectoryArt />
+      </div>
+      <div hidden={section !== 'directory'}>
+        <div className="grid items-start gap-5 xl:grid-cols-2">
+          <Categories />
+          <DirectoryArt />
+        </div>
       </div>
     </>
   )
@@ -69,12 +87,17 @@ function SettingsForm({ settings }: { settings: Settings }) {
     key: 'reportFlagThreshold' | 'maxEventsPublishedPerDay' | 'maxInvitationsPerEventPerDay',
     label: string,
     description: string,
+    min: number,
+    max: number,
   ) => (
     <Field label={label} htmlFor={key} description={description}>
       <Input
         id={key}
         type="number"
-        min={0}
+        min={min}
+        max={max}
+        step={1}
+        required
         className="max-w-32"
         value={values[key]}
         onChange={(event) => set(key, Number(event.target.value))}
@@ -133,16 +156,22 @@ function SettingsForm({ settings }: { settings: Settings }) {
               'reportFlagThreshold',
               'Reports before an event is flagged',
               'Open reports from different reporters.',
+              1,
+              100,
             )}
             {number(
               'maxEventsPublishedPerDay',
               'Events one account can publish per day',
-              'Limits spam bursts.',
+              'Includes events published in the past 24 hours.',
+              1,
+              500,
             )}
             {number(
               'maxInvitationsPerEventPerDay',
               'Invitation emails per event per day',
               'Speaker and volunteer invitations.',
+              0,
+              2000,
             )}
           </div>
           <div className="space-y-5 border-t p-5">

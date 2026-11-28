@@ -73,13 +73,27 @@ export const settlementRoutes:FastifyPluginAsyncZod=async app=>{
     const events=await prisma.event.findMany({where:{id:{in:balances.map(b=>b.eventId)}},select:{id:true,title:true,endsAt:true},orderBy:{endsAt:'desc'}})
     return {items:events.map(event=>{const row=balances.find(b=>b.eventId===event.id)!;return {...event,availableAt:new Date(event.endsAt.getTime()+holdMs),amountKobo:(row._sum.amountKobo||0)-(row._sum.feeKobo||0),sales:row._count}})}
   })
-  for(const route of ['/payout/settlements','/admin/settlements'] as const){
-    app.get(route,{schema:{querystring:paginationQuery,response:responses({200:paginated(settlement)})}},async req=>{
-      const auth=route.startsWith('/admin')?requireAdmin(req):requireVerified(req)
-      const where={mode:mode(),...(route.startsWith('/admin')?{}:{ownerId:auth.userId})}
-      const {page,pageSize}=req.query
-      const [items,total]=await prisma.$transaction([prisma.eventSettlement.findMany({where,select:settlementView,orderBy:[{createdAt:'desc'},{id:'desc'}],...skipTake(page,pageSize)}),prisma.eventSettlement.count({where})])
-      return pageOf(items,total,page,pageSize)
+  for (const route of ['/payout/settlements', '/admin/settlements'] as const) {
+    app.get(route, {
+      schema: {
+        querystring: paginationQuery.extend({ state: z.string().max(20).optional() }),
+        response: responses({ 200: paginated(settlement) }),
+      },
+    }, async (req) => {
+      const admin = route === '/admin/settlements'
+      const auth = admin ? requireAdmin(req) : requireVerified(req)
+      const { page, pageSize, state } = req.query
+      const where = { mode: mode(), state, ...(admin ? {} : { ownerId: auth.userId }) }
+      const [items, total] = await prisma.$transaction([
+        prisma.eventSettlement.findMany({
+          where,
+          select: settlementView,
+          orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+          ...skipTake(page, pageSize),
+        }),
+        prisma.eventSettlement.count({ where }),
+      ])
+      return pageOf(items, total, page, pageSize)
     })
   }
   app.post('/payout/settlements',{...controls,schema:{body:requestBody,response:responses({200:settlement})}},async req=>{

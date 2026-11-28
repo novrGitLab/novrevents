@@ -288,7 +288,7 @@ export function AppShell({
               {['/dashboard', '/dashboard/forms', '/dashboard/tickets', '/admin'].includes(pathname) && (
                 <TicketMascot small className="workspace-character" />
               )}
-              <NotificationBell />
+              {!requireAdmin && <NotificationBell />}
               <div className="lg:hidden">
                 <UserMenu />
               </div>

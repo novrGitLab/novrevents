@@ -1,7 +1,7 @@
 'use client'
 
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Search } from '@/components/ui/icons'
+import { StaffTable, StaffFilters, StaffSearch } from '@/components/admin/staff-register'
 import Link from 'next/link'
 import * as React from 'react'
 import { toast } from 'sonner'
@@ -9,11 +9,9 @@ import { PageHeader, Pagination, useConfirm } from '@/components/common'
 import { EmptyState, ErrorState, LoadingState } from '@/components/states'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { api, unwrap } from '@/lib/api/client'
 import { errorMessage } from '@/lib/api/errors'
 import { keys } from '@/lib/api/keys'
-import { cn } from '@/lib/utils'
 import { formatDate } from '@/lib/format'
 
 export default function AdminOrganizationsPage() {
@@ -22,7 +20,8 @@ export default function AdminOrganizationsPage() {
   const [q, setQ] = React.useState('')
   const [search, setSearch] = React.useState('')
   const [page, setPage] = React.useState(1)
-  const params = { page, pageSize: 25, q: search || undefined }
+  const [filter, setFilter] = React.useState<'' | 'ACTIVE' | 'SUSPENDED'>('')
+  const params = { status: filter || undefined, page, pageSize: 25, q: search || undefined }
   const query = useQuery({
     queryKey: keys.admin('organizations', params),
     queryFn: () => unwrap(api.GET('/api/v1/admin/organizations', { params: { query: params } })),
@@ -61,32 +60,39 @@ export default function AdminOrganizationsPage() {
         title="Organizations"
         description="Every organization on the platform, with its members and events."
       />
-      <form
-        className="mb-4 flex gap-2"
-        onSubmit={(event) => {
-          event.preventDefault()
+      <StaffFilters
+        label="Organization status"
+        value={filter}
+        options={[
+          { value: '', label: 'All organizations' },
+          { value: 'ACTIVE', label: 'Active' },
+          { value: 'SUSPENDED', label: 'Suspended' },
+        ]}
+        onChange={(v) => {
+          setFilter(v)
+          setPage(1)
+        }}
+      />
+      <StaffSearch
+        label="Find an organization"
+        placeholder="Organization name"
+        value={q}
+        onChange={setQ}
+        onSubmit={() => {
           setSearch(q.trim())
           setPage(1)
         }}
-      >
-        <div className="relative min-w-0 flex-1">
-          <Search
-            className="text-subtle-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
-            aria-hidden
-          />
-          <Input
-            type="search"
-            aria-label="Search organizations"
-            placeholder="Organization name"
-            className="pl-9"
-            value={q}
-            onChange={(event) => setQ(event.target.value)}
-          />
-        </div>
-        <Button type="submit" variant="outline">
-          Search
-        </Button>
-      </form>
+        onClear={
+          search || q || filter
+            ? () => {
+                setSearch('')
+                setQ('')
+                setFilter('')
+                setPage(1)
+              }
+            : undefined
+        }
+      />
       {query.isPending ? (
         <LoadingState rows={4} />
       ) : query.isError ? (
@@ -95,47 +101,50 @@ export default function AdminOrganizationsPage() {
         <EmptyState compact title="No organizations" description={search ? 'Try another name.' : undefined} />
       ) : (
         <>
-          <ul className="bg-card divide-y rounded-lg border shadow-xs">
-            {query.data.items.map((org) => (
-              <li
-                key={org.id}
-                className={cn(
-                  'flex flex-wrap items-center gap-x-6 gap-y-3 px-4 py-4 sm:px-5',
-                  org.status === 'SUSPENDED' && 'bg-destructive/[0.03]',
-                )}
-              >
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Link href={`/o/${org.slug}`} className="hover:text-brand-text text-sm font-semibold">
-                      {org.name}
+          <StaffTable
+            label="Organization directory"
+            rows={query.data.items}
+            rowKey={(o) => o.id}
+            columns={[
+              {
+                label: 'Organization',
+                width: '34%',
+                cell: (o) => (
+                  <>
+                    <Link href={'/o/' + o.slug}>
+                      <strong>{o.name}</strong>
                     </Link>
-                    {org.status === 'SUSPENDED' && <Badge variant="destructive">Suspended</Badge>}
-                  </div>
-                  <p className="text-muted-foreground mt-0.5 text-xs">Created {formatDate(org.createdAt)}</p>
-                </div>
-                <dl className="flex gap-6 text-right">
-                  <div>
-                    <dt className="eyebrow">Members</dt>
-                    <dd className="text-sm font-medium tabular-nums">{org.memberCount}</dd>
-                  </div>
-                  <div>
-                    <dt className="eyebrow">Events</dt>
-                    <dd className="text-sm font-medium tabular-nums">{org.eventCount}</dd>
-                  </div>
-                </dl>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className={org.status === 'ACTIVE' ? 'text-destructive' : undefined}
-                  onClick={() =>
-                    setStatus(org.id, org.name, org.status === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE')
-                  }
-                >
-                  {org.status === 'ACTIVE' ? 'Suspend' : 'Reinstate'}
-                </Button>
-              </li>
-            ))}
-          </ul>
+                    <small>Created {formatDate(o.createdAt)}</small>
+                  </>
+                ),
+              },
+              { label: 'Members', cell: (o) => o.memberCount },
+              { label: 'Events', cell: (o) => o.eventCount },
+              {
+                label: 'Status',
+                cell: (o) => (
+                  <Badge variant={o.status === 'SUSPENDED' ? 'destructive' : 'secondary'}>
+                    {o.status === 'SUSPENDED' ? 'Suspended' : 'Active'}
+                  </Badge>
+                ),
+              },
+              {
+                label: 'Access',
+                cell: (org) => (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className={org.status === 'ACTIVE' ? 'text-destructive' : undefined}
+                    onClick={() =>
+                      setStatus(org.id, org.name, org.status === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE')
+                    }
+                  >
+                    {org.status === 'ACTIVE' ? 'Suspend' : 'Reinstate'}
+                  </Button>
+                ),
+              },
+            ]}
+          />
           <Pagination
             page={query.data.page}
             totalPages={query.data.totalPages}

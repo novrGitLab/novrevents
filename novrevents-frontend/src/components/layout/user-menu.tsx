@@ -1,7 +1,16 @@
 'use client'
 
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Bell, ChevronsUpDown, LayoutDashboard, LogOut, Settings, Shield, Ticket, User } from '@/components/ui/icons'
+import {
+  Bell,
+  ChevronsUpDown,
+  LayoutDashboard,
+  LogOut,
+  Settings,
+  Shield,
+  Ticket,
+  User,
+} from '@/components/ui/icons'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
@@ -63,7 +72,7 @@ export function UserMenu({ variant = 'avatar' }: { variant?: 'avatar' | 'card' }
     }
     setCsrfToken(null)
     queryClient.clear()
-    router.push('/')
+    router.push(user.role === 'ADMIN' ? '/admin/auth/login' : '/')
     router.refresh()
   }
 
@@ -97,33 +106,39 @@ export function UserMenu({ variant = 'avatar' }: { variant?: 'avatar' | 'card' }
           <span className="text-foreground block truncate text-sm font-semibold">
             {user.profile.displayName}
           </span>
-          <span className="block truncate">@{user.profile.username}</span>
+          <span className="block truncate">
+            {user.role === 'ADMIN' ? user.email : '@' + user.profile.username}
+          </span>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
-        <DropdownMenuItem asChild>
-          <Link href="/dashboard">
-            <LayoutDashboard /> Dashboard
-          </Link>
-        </DropdownMenuItem>
-        <DropdownMenuItem asChild>
-          <Link href="/dashboard/tickets">
-            <Ticket /> My tickets
-          </Link>
-        </DropdownMenuItem>
-        <DropdownMenuItem asChild>
-          <Link href={`/u/${user.profile.username}`}>
-            <User /> Public profile
-          </Link>
-        </DropdownMenuItem>
-        <DropdownMenuItem asChild>
-          <Link href="/dashboard/settings">
-            <Settings /> Settings
-          </Link>
-        </DropdownMenuItem>
+        {user.role !== 'ADMIN' && (
+          <>
+            <DropdownMenuItem asChild>
+              <Link href="/dashboard">
+                <LayoutDashboard /> Dashboard
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link href="/dashboard/tickets">
+                <Ticket /> My tickets
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link href={`/u/${user.profile.username}`}>
+                <User /> Public profile
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link href="/dashboard/settings">
+                <Settings /> Settings
+              </Link>
+            </DropdownMenuItem>
+          </>
+        )}
         {user.role === 'ADMIN' && (
           <DropdownMenuItem asChild>
             <Link href="/admin">
-              <Shield /> Administration
+              <Shield /> Staff dashboard
             </Link>
           </DropdownMenuItem>
         )}

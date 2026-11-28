@@ -76,3 +76,16 @@ The supplied ticket passed browser and PDF QR checks on desktop and mobile. The 
 Automated staff access checks cover invitation expiry, verified subject binding and compulsory authenticator verification. A regular member received HTTP 403 on the staff desk. On localhost, the dedicated Events staff client returned a verified Zoho identity for the invited support desk account. NovrEvents consumed the invitation. Opening the admin dashboard before authenticator verification returned the user to setup. After the account holder verified their code, the same browser loaded Platform overview and the protected Planning requests workspace. The localhost database confirmed an active admin account linked to Zoho, a confirmed staff authenticator and a staff session that had completed MFA.
 
 Email verification and authenticator challenges share a six-box input. Desktop and mobile browser checks cover leading zeros, whole-code paste, individual digit replacement, keyboard navigation and incomplete input. A disposable localhost member completed email verification and authenticator enrollment using this control.
+
+### Staff portal acceptance, 28 November 2026
+
+| Area | Evidence |
+| --- | --- |
+| Production staff entrance | The invited Support Desk account reached Overview, Users and Configuration after Zoho sign-in and authenticator verification. |
+| Local account and organizer review | A new account registered and verified its email. It created an organization and published an event through the application. Staff found the account by email, paged the directory, suspended and reinstated the account and organization, and filtered by role and status. |
+| Local moderation and intake | A visitor reported the published event. Staff flagged the event, resolved the report, marked a support enquiry as contacted and closed a planning brief. The status filters and audit entries reflected the actions. |
+| Local configuration | Staff created and hid a directory category. Changing the conference photograph persisted after reload. The original photograph was restored. |
+| Payments and settlements | The local payments queue displayed existing Paystack test receipts. An isolated payment-provider simulation covered checkout, fees, the settlement hold, decline, resubmission, review and one confirmed transfer. Closing the review cleared the approval checkbox. No funds moved. |
+| Layout and input | Staff tables were checked at desktop, tablet and phone widths. The phone layout labels each field, and the user role selector supports keyboard selection. |
+
+To repeat the intake check, run `npx playwright test e2e/staff-intake.spec.ts` in the frontend with localhost and its development email integration running. The test creates local records through the registration page and product endpoints. The API test suite includes `settlement-workflow.test.ts` for the isolated transfer review and `staff-access.test.ts` for invitations and authenticator boundaries.

@@ -86,6 +86,22 @@ describe('staff sessions after a verified Zoho identity', () => {
     expect((await staff.get(staffDesk)).status).toBe(401)
   })
 
+  it('shows a pending invitation in the directory and lets staff cancel it', async () => {
+    const staff = await createUser(app, { admin: true })
+    const member = await createUser(app)
+    const directory = () => staff.client.get('/api/v1/admin/users', { query: { q: member.email } })
+    const endpoint = '/api/v1/admin/users/' + member.id + '/role'
+    expect((await staff.client.post(endpoint, { role: 'ADMIN' })).status).toBe(200)
+    expect((await directory()).body).toMatchObject({
+      items: [{ id: member.id, role: 'USER', staffInvitationExpiresAt: expect.any(String) }],
+    })
+    expect((await staff.client.post(endpoint, { role: 'USER' })).status).toBe(200)
+    expect((await directory()).body).toMatchObject({
+      items: [{ id: member.id, role: 'USER', staffInvitationExpiresAt: null }],
+    })
+    expect((await member.client.get(staffDesk)).status).toBe(403)
+  })
+
   it('denies expired invitations and gives anonymous callers no enrollment or staff access', async () => {
     const identity = {
       email: uniqueEmail(),

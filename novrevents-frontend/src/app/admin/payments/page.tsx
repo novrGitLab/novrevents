@@ -2,13 +2,21 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { api, unwrap } from '@/lib/api/client'
+import { StaffTable, StaffFilters } from '@/components/admin/staff-register'
 import { PageHeader, Pagination } from '@/components/common'
-import { LoadingState, ErrorState } from '@/components/states'
-import { Select } from '@/components/ui/input'
-
+import { LoadingState, ErrorState, EmptyState } from '@/components/states'
+import { formatNaira, formatDateTime } from '@/lib/format'
+const outcomes = [
+  { value: 'RECONCILE', label: 'Needs reconciliation' },
+  { value: 'PAID', label: 'Ticket issued' },
+  { value: 'TEST_PAID', label: 'Test receipts' },
+  { value: 'OPEN', label: 'Awaiting payment' },
+  { value: 'CLOSED', label: 'Closed' },
+] as const
+type Outcome = (typeof outcomes)[number]['value']
 export default function PaymentsPage() {
-  const [page, setPage] = useState(1)
-  const [outcome, setOutcome] = useState<'RECONCILE' | 'PAID'>('RECONCILE')
+  const [outcome, setOutcome] = useState<Outcome>('RECONCILE'),
+    [page, setPage] = useState(1)
   const query = useQuery({
     queryKey: ['admin', 'payments', outcome, page],
     queryFn: () =>
@@ -18,46 +26,41 @@ export default function PaymentsPage() {
     <>
       <PageHeader
         title="Ticket payments"
-        description="Verified charges and payments that need a settlement decision."
+        description="Review Paystack attempts, issued tickets and sandbox receipts."
       />
-      <Select
-        aria-label="Payment status"
+      <StaffFilters
+        label="Payment status"
         value={outcome}
-        onChange={(e) => {
-          setOutcome(e.target.value as typeof outcome)
+        options={outcomes}
+        onChange={(v) => {
+          setOutcome(v)
           setPage(1)
         }}
-      >
-        <option value="RECONCILE">Needs reconciliation</option>
-        <option value="PAID">Ticket issued</option>
-      </Select>
+      />
       {query.isPending ? (
         <LoadingState />
       ) : query.isError ? (
-        <ErrorState error={query.error} />
+        <ErrorState error={query.error} retry={() => void query.refetch()} />
+      ) : !query.data.total ? (
+        <EmptyState compact title="No payments with this status" />
       ) : (
         <>
-          <ul className="divide-y">
-            {query.data.items.map((row) => (
-              <li className="grid gap-2 py-4 sm:grid-cols-[1fr_auto]" key={row.reference}>
-                <div>
-                  <strong>{row.title}</strong>
-                  <p className="text-sm break-all">{row.reference}</p>
-                </div>
-                <p>
-                  {new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN' }).format(
-                    row.amountKobo / 100,
-                  )}
-                </p>
-              </li>
-            ))}
-          </ul>
-          {!query.data.total && <p className="py-5">No charges with this status.</p>}
+          <StaffTable
+            label="Ticket payments"
+            rows={query.data.items}
+            rowKey={(r) => r.reference}
+            columns={[
+              { label: 'Event', width: '30%', cell: (r) => <strong>{r.title}</strong> },
+              { label: 'Paystack reference', width: '33%', cell: (r) => r.reference },
+              { label: 'Amount', cell: (r) => formatNaira(r.amountKobo) },
+              { label: 'Initiated', cell: (r) => formatDateTime(r.createdAt) },
+            ]}
+          />
           <Pagination
             page={page}
+            onPage={setPage}
             total={query.data.total}
             totalPages={query.data.totalPages}
-            onPage={setPage}
           />
         </>
       )}

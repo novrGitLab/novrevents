@@ -1,7 +1,16 @@
 'use client'
 
 import { useQuery } from '@tanstack/react-query'
-import { ArrowRight, Building2, CalendarDays, Flag, ScrollText, Settings, Users } from '@/components/ui/icons'
+import {
+  ArrowRight,
+  ClipboardList,
+  Building2,
+  CalendarDays,
+  Flag,
+  ScrollText,
+  Settings,
+  Users,
+} from '@/components/ui/icons'
 import Link from 'next/link'
 import { TrendChart } from '@/components/charts'
 import { PageHeader } from '@/components/common'
@@ -40,11 +49,55 @@ function MetricBand({
 
 const SECTIONS = [
   { href: '/admin/users', label: 'Users', text: 'Suspend, reinstate and grant admin access.', icon: Users },
-  { href: '/admin/events', label: 'Events', text: 'Every event, with moderation controls.', icon: CalendarDays },
+  {
+    href: '/admin/events',
+    label: 'Events',
+    text: 'Every event, with moderation controls.',
+    icon: CalendarDays,
+  },
   { href: '/admin/reports', label: 'Reports', text: 'Reports from visitors about events.', icon: Flag },
-  { href: '/admin/organizations', label: 'Organizations', text: 'Shared organiser workspaces.', icon: Building2 },
-  { href: '/admin/audit-logs', label: 'Audit logs', text: 'Sensitive actions across the platform.', icon: ScrollText },
-  { href: '/admin/settings', label: 'Configuration', text: 'Categories and platform settings.', icon: Settings },
+  {
+    href: '/admin/organizations',
+    label: 'Organizations',
+    text: 'Shared organiser workspaces.',
+    icon: Building2,
+  },
+  {
+    href: '/admin/audit-logs',
+    label: 'Audit logs',
+    text: 'Sensitive actions across the platform.',
+    icon: ScrollText,
+  },
+  {
+    href: '/admin/settlement',
+    label: 'Settlement',
+    text: 'Organizer balances and transfer reviews.',
+    icon: ClipboardList,
+  },
+  {
+    href: '/admin/payments',
+    label: 'Ticket payments',
+    text: 'Charges, receipts and reconciliation.',
+    icon: ClipboardList,
+  },
+  {
+    href: '/admin/support',
+    label: 'Help desk',
+    text: 'Enquiries, complaints and suggestions.',
+    icon: ClipboardList,
+  },
+  {
+    href: '/admin/planning',
+    label: 'Planning requests',
+    text: 'Event briefs and guest requirements.',
+    icon: CalendarDays,
+  },
+  {
+    href: '/admin/settings',
+    label: 'Configuration',
+    text: 'Categories and platform settings.',
+    icon: Settings,
+  },
 ] as const
 
 export default function AdminDashboardPage() {

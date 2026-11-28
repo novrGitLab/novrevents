@@ -1557,6 +1557,7 @@ export interface paths {
                 query?: {
                     page?: number;
                     pageSize?: number;
+                    state?: string;
                 };
                 header?: never;
                 path?: never;
@@ -1691,6 +1692,7 @@ export interface paths {
                 query?: {
                     page?: number;
                     pageSize?: number;
+                    state?: string;
                 };
                 header?: never;
                 path?: never;
@@ -2648,7 +2650,7 @@ export interface paths {
                 query: {
                     page?: number;
                     pageSize?: number;
-                    outcome: "RECONCILE" | "PAID";
+                    outcome: "RECONCILE" | "PAID" | "TEST_PAID" | "OPEN" | "CLOSED";
                 };
                 header?: never;
                 path?: never;
@@ -2667,6 +2669,8 @@ export interface paths {
                                 reference: string;
                                 title: string;
                                 amountKobo: number;
+                                /** Format: date-time */
+                                createdAt: string;
                             }[];
                             page: number;
                             pageSize: number;
@@ -11634,6 +11638,7 @@ export interface paths {
                 query?: {
                     page?: number;
                     pageSize?: number;
+                    status?: "NEW" | "CONTACTED" | "CLOSED";
                 };
                 header?: never;
                 path?: never;
@@ -12891,6 +12896,7 @@ export interface components {
             /** @enum {string} */
             status: "ACTIVE" | "SUSPENDED";
             emailVerified: boolean;
+            staffInvitationExpiresAt: unknown;
             suspendedAt: unknown;
             suspendedReason: string | null;
             lastLoginAt: unknown;
@@ -14085,6 +14091,8 @@ export interface components {
             /** @enum {string} */
             status: "ACTIVE" | "SUSPENDED";
             emailVerified: boolean;
+            /** Format: date-time */
+            staffInvitationExpiresAt: string | null;
             /** Format: date-time */
             suspendedAt: string | null;
             suspendedReason: string | null;

@@ -1,7 +1,7 @@
 'use client'
 
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Search } from '@/components/ui/icons'
+import { StaffTable, StaffFilters, StaffSearch, StaffReview } from '@/components/admin/staff-register'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import * as React from 'react'
@@ -10,18 +10,20 @@ import { PageHeader, Pagination, useConfirm } from '@/components/common'
 import { EmptyState, ErrorState, LoadingState } from '@/components/states'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { api, unwrap } from '@/lib/api/client'
 import { errorMessage } from '@/lib/api/errors'
 import { keys } from '@/lib/api/keys'
-import { cn } from '@/lib/utils'
 import { enumLabel, formatDate } from '@/lib/format'
 
 type Moderation = 'CLEAR' | 'FLAGGED' | 'REMOVED'
 const MODERATION_VARIANT = { CLEAR: 'outline', FLAGGED: 'warning', REMOVED: 'destructive' } as const
 
 export default function AdminEventsPage() {
-  return <React.Suspense fallback={<LoadingState />}><EventSearch /></React.Suspense>
+  return (
+    <React.Suspense fallback={<LoadingState />}>
+      <EventSearch />
+    </React.Suspense>
+  )
 }
 
 function EventSearch() {
@@ -86,62 +88,40 @@ function EventResults({ initial }: { initial: string }) {
         title="Events"
         description="All events on the platform, including drafts. Removing an event hides it everywhere."
       />
-      <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center">
-        <form
-          className="flex min-w-0 flex-1 gap-2"
-          onSubmit={(event) => {
-            event.preventDefault()
-            setSearch(q.trim())
-            setPage(1)
-          }}
-        >
-          <div className="relative min-w-0 flex-1">
-            <Search
-              className="text-subtle-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
-              aria-hidden
-            />
-            <Input
-              type="search"
-              aria-label="Search events"
-              placeholder="Title or organiser"
-              className="pl-9"
-              value={q}
-              onChange={(event) => setQ(event.target.value)}
-            />
-          </div>
-          <Button type="submit" variant="outline">
-            Search
-          </Button>
-        </form>
-        <div role="group" aria-label="Moderation status" className="flex flex-wrap gap-2">
-          {(
-            [
-              { value: '', label: 'All' },
-              { value: 'FLAGGED', label: 'Flagged' },
-              { value: 'REMOVED', label: 'Removed' },
-              { value: 'CLEAR', label: 'Clear' },
-            ] as const
-          ).map((option) => (
-            <button
-              key={option.label}
-              type="button"
-              aria-pressed={moderation === option.value}
-              onClick={() => {
-                setModeration(option.value)
+      <StaffFilters
+        label="Moderation status"
+        value={moderation}
+        options={[
+          { value: '', label: 'All events' },
+          { value: 'FLAGGED', label: 'Flagged' },
+          { value: 'REMOVED', label: 'Removed' },
+          { value: 'CLEAR', label: 'Clear' },
+        ]}
+        onChange={(v) => {
+          setModeration(v)
+          setPage(1)
+        }}
+      />
+      <StaffSearch
+        label="Find an event"
+        value={q}
+        onChange={setQ}
+        placeholder="Title or organizer"
+        onSubmit={() => {
+          setSearch(q.trim())
+          setPage(1)
+        }}
+        onClear={
+          q || search || moderation
+            ? () => {
+                setQ('')
+                setSearch('')
+                setModeration('')
                 setPage(1)
-              }}
-              className={cn(
-                'h-8 rounded-sm border px-3 text-[13px] font-medium',
-                moderation === option.value
-                  ? 'border-primary bg-primary text-primary-foreground'
-                  : 'bg-card text-muted-foreground hover:border-primary hover:text-brand-text',
-              )}
-            >
-              {option.label}
-            </button>
-          ))}
-        </div>
-      </div>
+              }
+            : undefined
+        }
+      />
       {query.isPending ? (
         <LoadingState rows={5} />
       ) : query.isError ? (
@@ -150,75 +130,91 @@ function EventResults({ initial }: { initial: string }) {
         <EmptyState compact title="No events found" description="Try another search or filter." />
       ) : (
         <>
-          <ul className="bg-card divide-y rounded-lg border shadow-xs">
-            {query.data.items.map((event) => (
-              <li
-                key={event.id}
-                className={cn(
-                  'flex flex-col gap-3 px-4 py-4 sm:px-5 lg:flex-row lg:items-center',
-                  event.moderationStatus === 'REMOVED' && 'bg-destructive/[0.03]',
-                )}
-              >
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Link href={`/events/${event.slug}`} className="hover:text-brand-text text-sm font-semibold">
-                      {event.title}
-                    </Link>
-                    {event.moderationStatus !== 'CLEAR' && (
-                      <Badge variant={MODERATION_VARIANT[event.moderationStatus]}>
-                        {enumLabel(event.moderationStatus)}
-                      </Badge>
-                    )}
-                    {event.openReports > 0 && (
-                      <Badge variant="destructive">
-                        {event.openReports} open {event.openReports === 1 ? 'report' : 'reports'}
-                      </Badge>
-                    )}
-                  </div>
-                  <p className="text-muted-foreground mt-0.5 text-[13px]">
-                    {event.organizerName} · {event.owner.email}
-                  </p>
-                  <p className="text-muted-foreground mt-0.5 text-xs tabular-nums">
-                    {enumLabel(event.status)} · {enumLabel(event.visibility)} · starts {formatDate(event.startsAt)}{' '}
-                    · {event.registrations} registrations
-                  </p>
-                  {event.moderationNote && (
-                    <p className="text-muted-foreground mt-1 text-xs">Moderator note: {event.moderationNote}</p>
-                  )}
-                </div>
-                <div className="flex flex-wrap items-center gap-2 lg:justify-end">
-                  {event.moderationStatus !== 'REMOVED' && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="text-destructive"
-                      onClick={() => moderate(event.id, event.title, 'REMOVED')}
-                    >
-                      Remove
-                    </Button>
-                  )}
-                  {event.moderationStatus === 'CLEAR' && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => moderate(event.id, event.title, 'FLAGGED')}
-                    >
-                      Flag
-                    </Button>
-                  )}
-                  {event.moderationStatus !== 'CLEAR' && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => moderate(event.id, event.title, 'CLEAR')}
-                    >
-                      Clear
-                    </Button>
-                  )}
-                </div>
-              </li>
-            ))}
-          </ul>
+          <StaffTable
+            label="Event directory"
+            rows={query.data.items}
+            rowKey={(e) => e.id}
+            columns={[
+              {
+                label: 'Event',
+                width: '33%',
+                cell: (e) => (
+                  <>
+                    <strong>{e.title}</strong>
+                    <small>
+                      {e.organizerName} · {enumLabel(e.visibility)}
+                    </small>
+                  </>
+                ),
+              },
+              { label: 'Starts', cell: (e) => formatDate(e.startsAt) },
+              {
+                label: 'Publication',
+                cell: (e) => (
+                  <>
+                    {enumLabel(e.status)}
+                    <small>{e.registrations} registered</small>
+                  </>
+                ),
+              },
+              {
+                label: 'Moderation',
+                cell: (e) => (
+                  <>
+                    <Badge variant={MODERATION_VARIANT[e.moderationStatus]}>
+                      {enumLabel(e.moderationStatus)}
+                    </Badge>
+                    {e.openReports > 0 && <small>{e.openReports} open reports</small>}
+                  </>
+                ),
+              },
+              {
+                label: 'Event review',
+                cell: (event) => (
+                  <StaffReview title={event.title} description={event.owner.email}>
+                    {event.status !== 'DRAFT' &&
+                      event.visibility === 'PUBLIC' &&
+                      event.moderationStatus !== 'REMOVED' && (
+                        <Link className="text-brand-text underline" href={'/events/' + event.slug}>
+                          View public event
+                        </Link>
+                      )}
+                    {event.moderationNote && <p>Moderator note · {event.moderationNote}</p>}{' '}
+                    <div className="flex flex-wrap items-center gap-2 lg:justify-end">
+                      {event.moderationStatus !== 'REMOVED' && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="text-destructive"
+                          onClick={() => moderate(event.id, event.title, 'REMOVED')}
+                        >
+                          Remove
+                        </Button>
+                      )}
+                      {event.moderationStatus === 'CLEAR' && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => moderate(event.id, event.title, 'FLAGGED')}
+                        >
+                          Flag
+                        </Button>
+                      )}
+                      {event.moderationStatus !== 'CLEAR' && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => moderate(event.id, event.title, 'CLEAR')}
+                        >
+                          Clear
+                        </Button>
+                      )}
+                    </div>
+                  </StaffReview>
+                ),
+              },
+            ]}
+          />
           <Pagination
             page={query.data.page}
             totalPages={query.data.totalPages}
