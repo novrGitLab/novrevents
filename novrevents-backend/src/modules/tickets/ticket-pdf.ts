@@ -58,3 +58,42 @@ export async function renderTicketArtwork(art: ReturnType<typeof ticketArt> & { 
 }
 
 registerEmailAttachment('ticket', (id) => renderTicketPdf(id, { validOnly: true }))
+
+export async function renderTestTicketPdf(reference: string) {
+  const attempt = await prisma.paymentAttempt.findFirst({
+    where: { reference, outcome: 'TEST_PAID', registration: { paymentMode: 'test' } },
+    select: {
+      registration: {
+        include: {
+          ticketType: true,
+          event: {
+            include: {
+              organization: ticketOrganizerFields.organization,
+              owner: ticketOrganizerFields.owner,
+            },
+          },
+        },
+      },
+    },
+  })
+  if (!attempt) return null
+  const registration = attempt.registration
+  const organizer = ticketOrganizer(registration.event)
+  const art = ticketArt(
+    {
+      status: 'SAMPLE',
+      code: 'TEST ONLY',
+      ticketType: registration.ticketType,
+      registration,
+      event: registration.event,
+      checkIn: null,
+    },
+    'landscape',
+    { name: organizer.name, logo: await organizerLogo(organizer.keys) },
+  )
+  const title = 'Test ticket ' + registration.event.title
+  const pdf = await renderTicketArtwork({ ...art, title })
+  return { ...pdf, filename: downloadName(title, 'pdf') }
+}
+
+registerEmailAttachment('test-ticket', renderTestTicketPdf)

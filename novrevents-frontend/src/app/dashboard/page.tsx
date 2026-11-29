@@ -224,11 +224,11 @@ export default function DashboardPage() {
   })
   const tickets = useQuery({
     enabled: !hosting,
-    queryKey: keys.myRegistrations({ scope: 'upcoming', page: 1, size: 4 }),
+    queryKey: keys.myRegistrations({ scope: 'upcoming', page: 1, pageSize: 4, view: 'agenda' }),
     queryFn: () =>
       unwrap(
         api.GET('/api/v1/me/registrations', {
-          params: { query: { scope: 'upcoming', page: 1, pageSize: 4 } },
+          params: { query: { scope: 'upcoming', page: 1, pageSize: 4, view: 'agenda' } },
         }),
       ),
   })

@@ -1,5 +1,7 @@
 'use client'
 
+import { WorkspaceTable, WorkspaceCell } from '@/components/ui/workspace-table'
+
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, Download, FileDown, Search, Trash2 } from '@/components/ui/icons'
 import Link from 'next/link'
@@ -330,8 +332,7 @@ export default function ResponsesPage() {
           />
         ) : (
           <>
-            <div className="bg-card overflow-x-auto rounded-lg border shadow-xs">
-              <table className="w-full min-w-[720px] text-sm">
+            <WorkspaceTable label="Form responses">
                 <thead className="text-muted-foreground border-b text-left text-[11px] font-semibold tracking-[0.04em] uppercase">
                   <tr>
                     <th className="w-10 p-3">
@@ -362,7 +363,7 @@ export default function ResponsesPage() {
                 <tbody className="divide-y">
                   {list.data.items.map((item) => (
                     <tr key={item.id} className="hover:bg-brand-soft/50">
-                      <td className="p-3">
+                      <WorkspaceCell label="Select" className="p-3">
                         <input
                           type="checkbox"
                           aria-label={`Select response from ${item.respondentName ?? 'anonymous'}`}
@@ -375,8 +376,8 @@ export default function ResponsesPage() {
                             setSelected(next)
                           }}
                         />
-                      </td>
-                      <td className="p-3">
+                      </WorkspaceCell>
+                      <WorkspaceCell label="Respondent" className="p-3">
                         <button
                           className="text-left font-medium hover:underline"
                           onClick={() => setOpen(item)}
@@ -386,13 +387,13 @@ export default function ResponsesPage() {
                         <p className="text-muted-foreground text-xs">
                           {item.respondentEmail ?? (item.isGuest ? 'Guest' : '')}
                         </p>
-                      </td>
+                      </WorkspaceCell>
                       {columns.map((field) => (
-                        <td key={field.key} className="max-w-48 truncate p-3">
+                        <WorkspaceCell label={field.label} key={field.key} className="max-w-48 truncate p-3">
                           {item.answers.find((answer) => answer.fieldKey === field.key)?.text ?? '—'}
-                        </td>
+                        </WorkspaceCell>
                       ))}
-                      <td className="p-3">
+                      <WorkspaceCell label="Status" className="p-3">
                         <div className="flex flex-wrap gap-1">
                           {item.qualification === 'EXCLUDED' ? (
                             <Badge variant="destructive">Excluded</Badge>
@@ -403,15 +404,14 @@ export default function ResponsesPage() {
                           )}
                           {item.registration && <Badge variant="outline">Registration</Badge>}
                         </div>
-                      </td>
-                      <td className="text-muted-foreground p-3 whitespace-nowrap">
+                      </WorkspaceCell>
+                      <WorkspaceCell label="Submitted" className="text-muted-foreground p-3 whitespace-nowrap">
                         {formatDateTime(item.submittedAt)}
-                      </td>
+                      </WorkspaceCell>
                     </tr>
                   ))}
                 </tbody>
-              </table>
-            </div>
+              </WorkspaceTable>
             <Pagination
               page={list.data.page}
               totalPages={list.data.totalPages}

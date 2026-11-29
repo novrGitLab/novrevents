@@ -1,0 +1,41 @@
+.workspace-table {
+  min-width: 0;
+  max-width: 100%;
+}
+.workspace-table td {
+  white-space: normal;
+  max-width: none;
+  overflow-wrap: anywhere;
+}
+.workspace-table .staff-cell {
+  min-width: 0;
+}
+.workspace-table .staff-cell > .flex {
+  flex-wrap: wrap;
+}
+.workspace-table .truncate {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.workspace-table button {
+  max-width: 100%;
+}
+@container (min-width: 46.01rem) {
+  .workspace-table table {
+    table-layout: auto;
+  }
+  .workspace-table td {
+    vertical-align: top;
+  }
+}
+@container (max-width: 46rem) {
+  .workspace-table tbody td {
+    text-align: start;
+  }
+  .workspace-table tbody td:last-child:has(button) {
+    grid-column: 1 / -1;
+  }
+  .workspace-table .justify-end {
+    justify-content: flex-start;
+  }
+}

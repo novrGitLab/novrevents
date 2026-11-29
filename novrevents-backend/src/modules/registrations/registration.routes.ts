@@ -461,6 +461,7 @@ export const registrationRoutes: FastifyPluginAsyncZod = async (app) => {
         ...secured,
         querystring: paginationQuery.extend({
           scope: z.enum(['upcoming', 'past', 'all']).default('upcoming'),
+          view: z.enum(['agenda', 'wallet']).optional(),
         }),
         response: responses({ 200: paginated(myRegistrationSchema) }),
       },
@@ -472,6 +473,7 @@ export const registrationRoutes: FastifyPluginAsyncZod = async (app) => {
         scope,
         page,
         pageSize,
+        request.query.view,
       )
       return pageOf(result.items, result.total, page, pageSize)
     },

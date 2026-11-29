@@ -49,7 +49,7 @@ test.describe('demo walkthrough', () => {
     await page.getByRole('link', { name: 'View ticket', exact: true }).click()
 
     // The ticket page shows the real QR image and offers the PDF.
-    await expect(page.getByRole('img', { name: /QR code for ticket/ })).toBeVisible({ timeout: 45_000 })
+    await expect(page.getByRole('img', { name: /Entry ticket for .+ with a scannable QR code/ })).toBeVisible({ timeout: 45_000 })
     const code =
       (
         await page
@@ -67,7 +67,7 @@ test.describe('demo walkthrough', () => {
     const organiser = await signIn(browser, ORGANIZER)
     const door = organiser.page
     await door.goto('/dashboard/events', { waitUntil: 'networkidle' })
-    await door.getByRole('link', { name: 'Cybernovr Security Summit 2026' }).click()
+    await door.getByRole('table', { name: 'My events' }).getByRole('link', { name: 'Cybernovr Security Summit 2026', exact: true }).click()
     await door
       .getByRole('navigation', { name: 'Event sections' })
       .getByRole('link', { name: 'Check-in', exact: true })
@@ -127,7 +127,7 @@ test.describe('demo walkthrough', () => {
       .first()
       .click()
     await page.getByRole('button', { name: 'New form' }).click()
-    await page.getByLabel('Form type').selectOption('VOLUNTEER')
+    await page.getByRole('dialog').getByLabel('Form type', { exact: true }).selectOption('VOLUNTEER')
     await page.getByLabel('Title').fill('Volunteer with us')
     await page.getByRole('button', { name: 'Create and open builder' }).click()
     await page.getByRole('button', { name: 'Preview form' }).click()

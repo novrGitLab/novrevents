@@ -1,5 +1,7 @@
 'use client'
 
+import { WorkspaceTable, WorkspaceCell } from '@/components/ui/workspace-table'
+
 import { useQuery } from '@tanstack/react-query'
 import { CalendarDays, Plus } from '@/components/ui/icons'
 import Link from 'next/link'
@@ -10,7 +12,7 @@ import { EVENT_STATUS_LABELS, EVENT_STATUS_VARIANT } from '@/components/events/l
 import { EmptyState, ErrorState, LoadingState } from '@/components/states'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Input, Select } from '@/components/ui/input'
+import { StaffFilters, StaffSearch } from '@/components/admin/staff-register'
 import { api, unwrap } from '@/lib/api/client'
 import { keys } from '@/lib/api/keys'
 import { formatEventRange } from '@/lib/format'
@@ -51,48 +53,38 @@ function MyEvents() {
           </Button>
         }
       />
-      <div className="mb-4 flex flex-col gap-2 sm:flex-row">
-        <form
-          className="flex flex-1 gap-2"
-          onSubmit={(event) => {
-            event.preventDefault()
-            setSearch(q.trim())
-            setPage(1)
-          }}
-        >
-          <label htmlFor="event-search" className="sr-only">
-            Search your events
-          </label>
-          <Input
-            id="event-search"
-            placeholder="Search by title"
-            value={q}
-            onChange={(event) => setQ(event.target.value)}
-          />
-          <Button type="submit" variant="outline">
-            Search
-          </Button>
-        </form>
-        <label htmlFor="event-status" className="sr-only">
-          Status
-        </label>
-        <Select
-          id="event-status"
-          className="sm:w-56"
-          value={status}
-          onChange={(event) => {
-            setStatus(event.target.value as Status | '')
-            setPage(1)
-          }}
-        >
-          <option value="">All (except archived)</option>
-          {Object.entries(EVENT_STATUS_LABELS).map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </Select>
-      </div>
+      <StaffFilters
+        label="Event status"
+        value={status}
+        options={[
+          { value: '', label: 'All current' },
+          ...Object.entries(EVENT_STATUS_LABELS).map(([value, label]) => ({ value: value as Status, label })),
+        ]}
+        onChange={(value) => {
+          setStatus(value)
+          setPage(1)
+        }}
+      />
+      <StaffSearch
+        label="Search your events"
+        placeholder="Event title"
+        value={q}
+        onChange={setQ}
+        onSubmit={() => {
+          setSearch(q.trim())
+          setPage(1)
+        }}
+        onClear={
+          q || search || status
+            ? () => {
+                setQ('')
+                setSearch('')
+                setStatus('')
+                setPage(1)
+              }
+            : undefined
+        }
+      />
       {query.isPending ? (
         <LoadingState rows={4} />
       ) : query.isError ? (
@@ -116,73 +108,67 @@ function MyEvents() {
         />
       ) : (
         <>
-          <div className="bg-card overflow-x-auto rounded-lg border">
-            <table className="data-table min-w-[720px]">
-              <thead>
-                <tr>
-                  <th>Event</th>
-                  <th>Date</th>
-                  <th>Status</th>
-                  <th>Visibility</th>
-                  <th className="text-right">Registered</th>
-                </tr>
-              </thead>
-              <tbody>
-                {query.data.items.map((event) => (
-                  <tr key={event.id} className="hover:bg-brand-soft/50">
-                    <td className="max-w-[320px]">
-                      <Link
-                        href={`/dashboard/events/${event.id}`}
-                        className="hover:text-brand-text block truncate font-medium"
-                      >
-                        {event.title}
-                      </Link>
-                      <p className="text-muted-foreground truncate text-xs">
-                        {[
-                          event.organization?.name,
-                          event.role !== 'OWNER'
-                            ? event.role === 'ORG_ADMIN'
-                              ? 'Org admin'
-                              : event.role === 'STAFF'
-                                ? 'Check-in staff'
-                                : 'Manager'
-                            : null,
-                        ]
-                          .filter(Boolean)
-                          .join(' · ') || 'Owner'}
-                      </p>
-                    </td>
-                    <td className="text-muted-foreground">
-                      {formatEventRange(event.startsAt, event.endsAt, event.timezone)}
-                    </td>
-                    <td>
-                      <div className="flex flex-wrap gap-1.5">
-                        <Badge variant={EVENT_STATUS_VARIANT[event.effectiveStatus]}>
-                          {EVENT_STATUS_LABELS[event.effectiveStatus]}
+          <WorkspaceTable label="My events">
+            <thead>
+              <tr>
+                <th>Event</th>
+                <th>Date</th>
+                <th>Status</th>
+                <th>Visibility</th>
+                <th className="text-right">Registered</th>
+              </tr>
+            </thead>
+            <tbody>
+              {query.data.items.map((event) => (
+                <tr key={event.id} className="hover:bg-brand-soft/50">
+                  <WorkspaceCell label="Event" className="max-w-[320px]">
+                    <Link
+                      href={`/dashboard/events/${event.id}`}
+                      className="hover:text-brand-text block truncate font-medium"
+                    >
+                      {event.title}
+                    </Link>
+                    <p className="text-muted-foreground truncate text-xs">
+                      {[
+                        event.organization?.name,
+                        event.role !== 'OWNER'
+                          ? event.role === 'ORG_ADMIN'
+                            ? 'Org admin'
+                            : event.role === 'STAFF'
+                              ? 'Check-in staff'
+                              : 'Manager'
+                          : null,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ') || 'Owner'}
+                    </p>
+                  </WorkspaceCell>
+                  <WorkspaceCell label="Date" className="text-muted-foreground">
+                    {formatEventRange(event.startsAt, event.endsAt, event.timezone)}
+                  </WorkspaceCell>
+                  <WorkspaceCell label="Status">
+                    <div className="flex flex-wrap gap-1.5">
+                      <Badge variant={EVENT_STATUS_VARIANT[event.effectiveStatus]}>
+                        {EVENT_STATUS_LABELS[event.effectiveStatus]}
+                      </Badge>
+                      {event.moderationStatus !== 'CLEAR' && (
+                        <Badge variant="destructive">
+                          {event.moderationStatus === 'REMOVED' ? 'Removed' : 'Under review'}
                         </Badge>
-                        {event.moderationStatus !== 'CLEAR' && (
-                          <Badge variant="destructive">
-                            {event.moderationStatus === 'REMOVED' ? 'Removed' : 'Under review'}
-                          </Badge>
-                        )}
-                      </div>
-                    </td>
-                    <td className="text-muted-foreground">
-                      {event.visibility.charAt(0) + event.visibility.slice(1).toLowerCase()}
-                    </td>
-                    <td className="text-right tabular-nums">
-                      {event.registeredCount}
-                      {event.capacity ? (
-                        <span className="text-muted-foreground"> / {event.capacity}</span>
-                      ) : (
-                        ''
                       )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                    </div>
+                  </WorkspaceCell>
+                  <WorkspaceCell label="Visibility" className="text-muted-foreground">
+                    {event.visibility.charAt(0) + event.visibility.slice(1).toLowerCase()}
+                  </WorkspaceCell>
+                  <WorkspaceCell label="Registered" className="text-right tabular-nums">
+                    {event.registeredCount}
+                    {event.capacity ? <span className="text-muted-foreground"> / {event.capacity}</span> : ''}
+                  </WorkspaceCell>
+                </tr>
+              ))}
+            </tbody>
+          </WorkspaceTable>
           <Pagination
             page={query.data.page}
             totalPages={query.data.totalPages}

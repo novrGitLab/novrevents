@@ -1,4 +1,5 @@
 'use client'
+import './workspace.css'
 
 import {
   Bell,

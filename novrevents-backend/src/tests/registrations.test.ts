@@ -202,6 +202,27 @@ describe('event registration', () => {
     expect(mine.body.items[0]?.event.whenText).toMatch(/\((WAT|GMT\+1)\)$/)
   })
 
+  it('paginates the wallet after excluding registrations without a valid ticket', async () => {
+    const user = await createUser(app)
+    for (let index = 0; index < 2; index++) {
+      const { form } = await createEventWithRegistration(organiser)
+      await submit(app, form.slug, { full_name: user.displayName, email: user.email }, { client: user.client })
+    }
+    const list = '/api/v1/me/registrations?scope=all&pageSize=1'
+    type WalletPage = { total: number; totalPages: number; items: Array<{ id: string }> }
+    const before = await user.client.get<WalletPage>(list)
+    expect(before.body.total).toBe(2)
+    const cancelled = before.body.items[0]!.id
+    expect((await user.client.post(`/api/v1/me/registrations/${cancelled}/cancel`)).status).toBeLessThan(300)
+    const wallet = await user.client.get<WalletPage>(list + '&view=wallet')
+    expect(wallet.body).toMatchObject({ total: 1, totalPages: 1 })
+    expect(wallet.body.items).toHaveLength(1)
+    expect(wallet.body.items[0]!.id).not.toBe(cancelled)
+    const agenda = await user.client.get<WalletPage>(list + '&view=agenda')
+    expect(agenda.body.items.map((item) => item.id)).toEqual(wallet.body.items.map((item) => item.id))
+    expect((await user.client.get<WalletPage>(list)).body.total).toBe(2)
+  })
+
   it('does not issue tickets for excluded or invalid registrations', async () => {
     const { event, form } = await createEventWithRegistration(organiser, {
       definition: {

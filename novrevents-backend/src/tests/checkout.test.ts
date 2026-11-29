@@ -132,6 +132,11 @@ it('verifies a sandbox payment once, releases its hold and never issues admissio
       registeredCount: 0,
     })
     expect(await prisma.ticket.count({ where: { registrationId: reg.id } })).toBe(0)
+    const samples = await prisma.message.findMany({ where: { registrationId: reg.id, type: 'TICKET_DELIVERY' } })
+    expect(samples).toHaveLength(1)
+    expect(samples[0]?.data).toMatchObject({ attachments: [{ kind: 'test-ticket', id: ref }] })
+    const { renderTestTicketPdf } = await import('../modules/tickets/ticket-pdf.js')
+    expect((await renderTestTicketPdf(ref))?.content.subarray(0, 5).toString()).toBe('%PDF-')
   } finally {
     env.PAYSTACK_MODE = 'live'
   }

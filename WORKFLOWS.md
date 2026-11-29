@@ -89,3 +89,23 @@ Email verification and authenticator challenges share a six-box input. Desktop a
 | Layout and input | Staff tables were checked at desktop, tablet and phone widths. The phone layout labels each field, and the user role selector supports keyboard selection. |
 
 To repeat the intake check, run `npx playwright test e2e/staff-intake.spec.ts` in the frontend with localhost and its development email integration running. The test creates local records through the registration page and product endpoints. The API test suite includes `settlement-workflow.test.ts` for the isolated transfer review and `staff-access.test.ts` for invitations and authenticator boundaries.
+
+## Organizer and member acceptance on localhost
+
+On 29 November 2026, an organizer created and published the unlisted **Lagos Ink and Paper Weekend** through the event editor. A separate member account verified its email, set a password and placed the order. Workshop photography was uploaded through the branding form. The registration, order, organization and check-in records came from normal application workflows.
+
+| Workflow | Observed result |
+| --- | --- |
+| Paid admissions and extras | A ₦3,500 Bookbinding workshop ticket, a ₦750 Archival paper pack and a complimentary Studio postcard produced a ₦4,250 order. Paystack’s hosted test checkout returned to the local confirmation screen with payment verified. |
+| Ticket email | Mailpit received the sample ticket from the configured Cybernovr Gmail address. The 109,684-byte attachment opened as a one-page Gallery ticket with the correct event, organizer, holder and admission. It displayed **Test • No entry** and had no scannable credential. |
+| Admission and check-in | The same buyer booked the free Studio open house, opened its ticket in the wallet and downloaded the PDF. The organizer checked in the ticket by its code. A repeat scan returned **Already used**. The confirmation email contained a separate 115,510-byte PDF for the free admission. |
+| Organizer operations | Added a speaker and agenda session, completed a task and checklist item, sent an announcement to the confirmed member, exported the attendee CSV, saved a certificate template, opened its PDF preview and issued a certificate for the checked-in attendee. |
+| Collaboration | Created an organization, added the member and opened its member view. Separately granted event check-in access, verified the ticket editor restriction, then removed the event role and verified that the account lost access. |
+| Member controls | Updated the member profile and checked persistence, changed an email preference and restored it, cleared unread notifications, and opened the ticket wallet at desktop and phone sizes. |
+| Layout and navigation | Reviewed all 34 organizer and member routes at widths of 320, 390, 768 and 1366 pixels. Retested the overflowing event editor, attendee search and filters, task date picker and keyboard event-section navigation after the fixes. |
+
+The sandbox payment releases its inventory hold and produces a sample ticket email. Live admission still requires a verified live payment or a confirmed free registration. The wallet filters on confirmed admission with a valid ticket before counting and paging. The upcoming agenda keeps pending and confirmed registrations. The full registration history also includes released test orders.
+
+The provider-backed payment and all mail checks above ran against the local preview and Mailpit. Settlement holds and approvals have isolated provider tests. Physical camera scanning, bank transfers and Gmail inbox delivery are outside this run.
+
+Verification included 242 backend tests, 37 frontend unit tests and 40 distinct Playwright cases across the suite and focused reruns. After the final agenda filter change, the 24 checkout and registration tests passed again. The signed-in preview showed one valid ticket in both the wallet and the upcoming agenda, and both orders in registration history. The frontend and API production builds passed.

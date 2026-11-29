@@ -6,6 +6,8 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import * as React from 'react'
 import { toast } from 'sonner'
+import { StaffFilters } from '@/components/admin/staff-register'
+import { ChoiceSelect } from '@/components/ui/choice-select'
 import { Field, Pagination } from '@/components/common'
 import { FORM_PURPOSE_LABELS } from '@/components/events/labels'
 import { EmptyState, ErrorState, LoadingState } from '@/components/states'
@@ -37,10 +39,12 @@ const AVAILABILITY_TEXT = {
 
 export function FormList({
   eventId,
+  registrationFormId,
   standalone = false,
   initiallyCreating = false,
 }: {
   eventId?: string
+  registrationFormId?: string | null
   standalone?: boolean
   initiallyCreating?: boolean
 }) {
@@ -61,48 +65,40 @@ export function FormList({
     queryFn: () => unwrap(api.GET('/api/v1/forms', { params: { query: params } })),
     placeholderData: (previous) => previous,
   })
-  const hasRegistrationForm = query.data?.items.some((form) => form.isRegistrationForm) ?? false
+  const hasRegistrationForm = Boolean(registrationFormId)
 
   return (
     <>
-      <div className="form-statuses" role="group" aria-label="Filter forms by status">
-        {(['', 'DRAFT', 'PUBLISHED', 'UNPUBLISHED'] as const).map((value) => (
-          <Button
-            key={value}
-            size="sm"
-            variant="ghost"
-            aria-pressed={status === value}
-            onClick={() => {
-              setStatus(value)
-              setPage(1)
-            }}
-          >
-            {value === '' ? 'All forms' : value === 'DRAFT' ? 'Drafts' : enumLabel(value)}
-          </Button>
-        ))}
-      </div>
-      <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-2">
-          <label htmlFor="purpose-filter" className="text-muted-foreground text-sm">
-            Type
-          </label>
-          <Select
-            id="purpose-filter"
-            className="w-56"
-            value={purpose}
-            onChange={(event) => {
-              setPurpose(event.target.value as Purpose | '')
-              setPage(1)
-            }}
-          >
-            <option value="">All types</option>
-            {Object.entries(FORM_PURPOSE_LABELS).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </Select>
-        </div>
+      <StaffFilters
+        label="Filter forms by status"
+        value={status}
+        options={[
+          { value: '', label: 'All forms' },
+          { value: 'DRAFT', label: 'Drafts' },
+          { value: 'PUBLISHED', label: 'Published' },
+          { value: 'UNPUBLISHED', label: 'Unpublished' },
+        ]}
+        onChange={(value) => {
+          setStatus(value)
+          setPage(1)
+        }}
+      />
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+        <ChoiceSelect
+          label="Filter by form type"
+          value={purpose}
+          options={[
+            { value: '', label: 'All types' },
+            ...Object.entries(FORM_PURPOSE_LABELS).map(([value, label]) => ({
+              value: value as Purpose,
+              label,
+            })),
+          ]}
+          onChange={(value) => {
+            setPurpose(value)
+            setPage(1)
+          }}
+        />
         <Button onClick={() => setOpen(true)}>
           <Plus /> New form
         </Button>

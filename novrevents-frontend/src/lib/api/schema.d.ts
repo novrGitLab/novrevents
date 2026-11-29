@@ -9344,6 +9344,7 @@ export interface paths {
                     page?: number;
                     pageSize?: number;
                     scope?: "upcoming" | "past" | "all";
+                    view?: "agenda" | "wallet";
                 };
                 header?: never;
                 path?: never;

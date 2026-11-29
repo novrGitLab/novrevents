@@ -11,7 +11,7 @@ test.describe('sign-up, verification and welcome', () => {
 
     await verifyViaEmail(page, email)
     await expect(page).toHaveURL(/\/welcome/)
-    await expect(page.getByRole('heading', { name: /Welcome to NOVR Events/ })).toBeVisible()
+    await expect(page.getByRole('heading', { name: /Welcome to NovrEvents/ })).toBeVisible()
 
     // Choosing a destination records completion and navigates.
     await page.getByRole('button', { name: /Explore events/ }).click()

@@ -25,6 +25,12 @@ const STATUS_TEXT = {
   CANCELLED: 'Cancelled',
 } as const
 
+export function registrationStatusLabel(registration: MyRegistration) {
+  if (registration.testPaymentVerified) return 'Test payment verified'
+  if (registration.status === 'PENDING' && registration.amountKobo && registration.paymentDueAt) return 'Payment due'
+  return STATUS_TEXT[registration.status]
+}
+
 /**
  * A registration with its ticket. `ticketBase` is the URL that serves this ticket's PDF and QR
  * image (the signed-in route or the guest private-link route).
@@ -63,7 +69,7 @@ export function TicketView({
   const admissionAmount = orderTotal - addOnTotal
   const showTicket = registration.status === 'CONFIRMED' && ticket?.status === 'VALID'
   const date = dateBadge(event.startsAt, event.timezone)
-  const statusText = registration.testPaymentVerified ? 'Test payment verified' : payable ? 'Payment due' : STATUS_TEXT[registration.status]
+  const statusText = registrationStatusLabel(registration)
   const stubLabel = showTicket ? 'Entry pass' : payable ? 'Payment hold' : registration.testPaymentVerified ? 'Test receipt' : 'Registration'
   const stubMessage = {
     PENDING: payable

@@ -21,6 +21,7 @@ import { useAuthProviders } from '@/lib/auth-providers'
 const SECTIONS = [
   { id: 'email', label: 'Email address' },
   { id: 'password', label: 'Password' },
+  { id: 'security', label: 'Sign-in methods' },
   { id: 'preferences', label: 'Email preferences' },
   { id: 'sessions', label: 'Sessions' },
 ] as const
@@ -58,33 +59,56 @@ function SettingsSection({
 }
 
 export default function SettingsPage() {
+  const [section, setSection] = React.useState<string>('email')
+  React.useEffect(() => {
+    function sync() {
+      const key = window.location.hash.slice(1)
+      setSection(SECTIONS.find((item) => item.id === key)?.id ?? 'email')
+    }
+    sync()
+    window.addEventListener('hashchange', sync)
+    return () => window.removeEventListener('hashchange', sync)
+  }, [])
   return (
     <>
       <PageHeader title="Settings" description="Account security, sessions and email preferences." />
-      <nav
-        aria-label="Settings sections"
-        className="-mt-2 mb-6 flex [scrollbar-width:none] gap-2 overflow-x-auto pb-1"
-      >
-        {SECTIONS.map((section) => (
-          <a
-            key={section.id}
-            href={`#${section.id}`}
-            className="bg-card text-muted-foreground hover:border-primary hover:text-brand-text h-8 shrink-0 rounded-sm border px-3 text-[13px] leading-8 font-medium"
-          >
-            {section.label}
+      <nav className="workspace-settings-nav" aria-label="Settings sections">
+        {SECTIONS.map((item) => (
+          <a key={item.id} href={'#' + item.id} aria-current={section === item.id ? 'page' : undefined}>
+            {item.label}
           </a>
         ))}
       </nav>
-      <div>
+      <div hidden={section !== 'email'}>
         <EmailCard />
+      </div>
+      <div hidden={section !== 'password'}>
         <PasswordCard />
-        <section className="rounded-xl border bg-card p-5">
-          <h2 className="text-xl font-semibold">Two-step verification</h2>
-          <p className="my-2 text-sm text-muted-foreground">Protect your events and tickets with a code from an authenticator app.</p>
-          <a className="ink-link" href="/auth/authenticator">Manage authenticator</a>
-        </section>
-        <GoogleButton mode="link" />
+      </div>
+      <div hidden={section !== 'security'}>
+        <SettingsSection
+          id="security"
+          title="Sign-in methods"
+          description="Manage your authenticator and linked Google account."
+        >
+          <div className="space-y-5">
+            <div>
+              <h3 className="font-semibold">Two-step verification</h3>
+              <p className="text-muted-foreground my-2 text-sm">
+                Use an authenticator app for an additional code when signing in.
+              </p>
+              <a className="ink-link" href="/auth/authenticator">
+                Manage authenticator
+              </a>
+            </div>
+            <GoogleButton mode="link" />
+          </div>
+        </SettingsSection>
+      </div>
+      <div hidden={section !== 'preferences'}>
         <PreferencesCard />
+      </div>
+      <div hidden={section !== 'sessions'}>
         <SessionsCard />
       </div>
     </>
