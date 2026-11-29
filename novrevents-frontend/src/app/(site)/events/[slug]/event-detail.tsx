@@ -396,7 +396,7 @@ function RegistrationPanel({ event }: { event: EventDetailData }) {
                 className={cn('rounded-sm border px-3 py-2.5', !ticketType.available && 'bg-muted')}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <p className="text-sm font-medium">{ticketType.name}{ticketType.priceKobo > 0 && <span className="ml-2 tabular-nums">{new Intl.NumberFormat('en-NG',{style:'currency',currency:'NGN'}).format(ticketType.priceKobo / 100)}</span>}</p>
+                  <p className="text-sm font-medium">{ticketType.name}{ticketType.priceKobo > 0 ? <span className="ml-2 tabular-nums">{new Intl.NumberFormat('en-NG',{style:'currency',currency:'NGN'}).format(ticketType.priceKobo / 100)}</span> : ticketType.pricingReady ? <span className="text-muted-foreground ml-2 text-sm">Free</span> : null}</p>
                   {(!ticketType.available || !ticketType.pricingReady) && (
                     <span className="text-muted-foreground text-xs">{ticketType.pricingReady ? 'Unavailable' : 'Pricing pending'}</span>
                   )}

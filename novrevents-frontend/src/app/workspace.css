@@ -439,6 +439,9 @@
   letter-spacing: -0.04em;
 }
 @media (max-width: 760px) {
+  .event-sections {
+    flex-wrap: wrap;
+  }
   .event-sections a {
     padding-inline: 0.65rem;
   }

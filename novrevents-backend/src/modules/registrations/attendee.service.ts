@@ -297,6 +297,7 @@ export async function listMyRegistrations(
   scope: 'upcoming' | 'past' | 'all',
   page: number,
   pageSize: number,
+  view?: 'agenda' | 'wallet',
 ) {
   const now = new Date()
   const where: Prisma.RegistrationWhereInput = {
@@ -307,10 +308,17 @@ export async function listMyRegistrations(
         ? { event: { endsAt: { lte: now } } }
         : {}),
   }
+  if (view === 'wallet') {
+    where.status = 'CONFIRMED'
+    where.ticket = { is: { status: 'VALID' } }
+  } else if (view === 'agenda') {
+    where.status = { in: ['PENDING', 'CONFIRMED'] }
+    where.AND = { event: { status: { not: 'CANCELLED' } } }
+  }
   const [rows, total] = await Promise.all([
     prisma.registration.findMany({
       where,
-      orderBy: { event: { startsAt: scope === 'past' ? 'desc' : 'asc' } },
+      orderBy: [{ event: { startsAt: scope === 'past' ? 'desc' : 'asc' } }, { id: 'asc' }],
       skip: (page - 1) * pageSize,
       take: pageSize,
       include: selfServiceInclude,

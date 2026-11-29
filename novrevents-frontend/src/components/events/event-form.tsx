@@ -271,7 +271,7 @@ export function EventForm({
           </a>
         ))}
       </nav>
-      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="grid min-w-0 grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
         <fieldset disabled={readOnly || isSubmitting} className="min-w-0 space-y-6">
           <Card>
             <CardHeader>
@@ -453,9 +453,9 @@ export function EventForm({
               </label>
               {isPaid && (
                 <Field
-                  label="Price information"
+                  label="Price information" required
                   htmlFor="priceInfo"
-                  description="Explain any payment at the door. Set online NGN prices in ticket types."
+                  description="Required to publish a paid event. Summarize the prices here, then set each amount in Tickets and add-ons."
                   error={err('priceInfo')}
                 >
                   <Input placeholder="e.g. ₦15,000 — pay at the door" {...reg('priceInfo', true)} />

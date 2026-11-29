@@ -16,7 +16,10 @@ test.describe('public event details', () => {
       page.getByRole('heading', { level: 1, name: 'Cybernovr Security Summit 2026' }),
     ).toBeVisible()
 
-    const link = page.getByRole('link', { name: 'Add to calendar' }).first()
+    await page.getByRole('button', { name: 'Add to calendar' }).first().click()
+    const calendar = page.getByRole('dialog', { name: 'Add to calendar' })
+    await expect(calendar.getByRole('link', { name: 'Open in Google Calendar' })).toHaveAttribute('href', /calendar.google.com/)
+    const link = calendar.getByRole('link', { name: 'Download calendar file (.ics)' })
     await expect(link).toBeVisible()
     const href = await link.getAttribute('href')
     expect(href).toBe('/api/v1/public/events/cybernovr-security-summit-2026/calendar.ics')

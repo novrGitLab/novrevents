@@ -596,8 +596,29 @@ export async function recordCharge(
           status: 'CANCELLED',
           cancelledBy: 'SYSTEM',
           cancelledAt: new Date(),
-          cancellationReason: 'Test checkout completed. No payment was collected or ticket issued.',
+          cancellationReason: 'Paystack test checkout completed. The seat has been released.',
         },
+      })
+      await queueEmail(tx, {
+        type: 'TICKET_DELIVERY',
+        to: { email: registration.attendeeEmail, name: registration.attendeeName },
+        userId: registration.userId,
+        eventId: event.id,
+        registrationId: registration.id,
+        attachments: [{ kind: 'test-ticket', id: reference }],
+        content: () => ({
+          subject: 'Test ticket for ' + event.title,
+          heading: 'Your test ticket',
+          blocks: [
+            { kind: 'text', text: 'Your Paystack test checkout is complete. The attached PDF is a sample for reviewing your order.' },
+            { kind: 'facts', rows: [
+              ['Event', event.title],
+              ['Admission', registration.ticketType.name],
+              ['Test total', new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN' }).format(received.amount / 100)],
+            ] },
+            { kind: 'note', text: 'This sample cannot be used for entry. Your reserved place has been released.' },
+          ],
+        }),
       })
       await releaseSeat(tx, registration)
       if (registration.submissionId)

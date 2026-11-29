@@ -89,7 +89,10 @@ export default function TasksPage() {
   const row = (task: Task) => {
     const editable = manage || task.assignee?.userId === user?.id
     return (
-      <li key={task.id} className="hover:bg-brand-soft/40 flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-3">
+      <li
+        key={task.id}
+        className="hover:bg-brand-soft/40 flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-3"
+      >
         <input
           type="checkbox"
           aria-label={`Mark “${task.title}” done`}
@@ -109,7 +112,9 @@ export default function TasksPage() {
             {task.dueAt && (
               <span
                 className={cn(
-                  task.status !== 'DONE' && new Date(task.dueAt).getTime() < now && 'text-destructive font-medium',
+                  task.status !== 'DONE' &&
+                    new Date(task.dueAt).getTime() < now &&
+                    'text-destructive font-medium',
                 )}
               >
                 {' '}
@@ -204,12 +209,17 @@ export default function TasksPage() {
       </div>
 
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
-        <section aria-labelledby="tasks-heading" className="bg-card overflow-hidden rounded-lg border shadow-xs">
+        <section
+          aria-labelledby="tasks-heading"
+          className="bg-card overflow-hidden rounded-lg border shadow-xs"
+        >
           <div className="border-b px-5 py-4">
             <h2 id="tasks-heading" className="text-headline-sm">
               Tasks
             </h2>
-            <p className="text-muted-foreground mt-0.5 text-[13px]">Assign work to members of the event team.</p>
+            <p className="text-muted-foreground mt-0.5 text-[13px]">
+              Assign work to members of the event team.
+            </p>
           </div>
           {taskItems.length === 0 ? (
             <p className="text-muted-foreground px-5 py-6 text-center text-[13px]">
@@ -220,7 +230,12 @@ export default function TasksPage() {
           )}
           {manage && (
             <div className="bg-muted/50 border-t px-5 py-4">
-              <NewTask eventId={event.id} kind="TASK" team={team.data?.items ?? []} timezone={event.timezone} />
+              <NewTask
+                eventId={event.id}
+                kind="TASK"
+                team={team.data?.items ?? []}
+                timezone={event.timezone}
+              />
             </div>
           )}
         </section>
@@ -260,7 +275,10 @@ export default function TasksPage() {
               aria-valuenow={done}
               aria-label="Checklist progress"
             >
-              <div className="bg-primary h-full" style={{ width: `${(done / checklistItems.length) * 100}%` }} />
+              <div
+                className="bg-primary h-full"
+                style={{ width: `${(done / checklistItems.length) * 100}%` }}
+              />
             </div>
           )}
           {checklistItems.length === 0 ? (
@@ -327,7 +345,7 @@ function NewTask({
   })
   return (
     <form
-      className="flex flex-col gap-2 sm:flex-row"
+      className={kind === 'TASK' ? 'workspace-task-form' : 'workspace-checklist-form'}
       onSubmit={(formEvent) => {
         formEvent.preventDefault()
         create.mutate()
@@ -346,7 +364,6 @@ function NewTask({
         <>
           <Select
             aria-label="Assign to"
-            className="sm:w-40"
             value={assigneeId}
             onChange={(changeEvent) => setAssignee(changeEvent.target.value)}
           >
@@ -360,7 +377,6 @@ function NewTask({
           <Input
             aria-label="Due date"
             type="date"
-            className="sm:w-40"
             value={due}
             onChange={(changeEvent) => setDue(changeEvent.target.value)}
           />

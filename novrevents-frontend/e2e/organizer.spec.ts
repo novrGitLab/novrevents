@@ -46,7 +46,8 @@ test.describe('organiser attendee drawer', () => {
   test('a confirmed attendee has ticket email history @mobile', async ({ page }) => {
     await signIn(page)
     await openRegistrations(page)
-    await page.getByRole('combobox', { name: 'Status', exact: true }).selectOption('CONFIRMED')
+    await page.getByRole('combobox', { name: 'Status', exact: true }).click()
+    await page.getByRole('option', { name: 'Confirmed', exact: true }).click()
     const attendee = page.getByRole('row').filter({ has: page.getByText('Confirmed', { exact: true }) }).first()
     await attendee.getByRole('button').first().click()
     const drawer = page.getByRole('dialog')
@@ -73,6 +74,20 @@ test.describe('organiser attendee drawer', () => {
       expect(overflow).toBeLessThanOrEqual(0)
     })
   })
+})
+
+test('event editor fits a phone and the task date field leaves the add button reachable', async ({ page }) => {
+  await signIn(page)
+  await openRegistrations(page)
+  const eventRoot = new URL(page.url()).pathname.replace(/\/registrations$/, '')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto(eventRoot + '/edit')
+  await expect(page.getByRole('navigation', { name: 'Event form sections' })).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+  await page.setViewportSize({ width: 1366, height: 880 })
+  await page.goto(eventRoot + '/tasks')
+  const taskForm = page.getByRole('textbox', { name: 'New task' }).locator('xpath=ancestor::form')
+  await taskForm.getByRole('button', { name: 'Add' }).click({ trial: true })
 })
 
 test('publishes a flyer from five layouts with a printable page and ticket destination', async ({

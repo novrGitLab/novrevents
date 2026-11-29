@@ -1,7 +1,7 @@
 'use client'
 
 import { ArrowLeft, ExternalLink } from '@/components/ui/icons'
-import { Select } from '@/components/ui/input'
+import { ChoiceSelect } from '@/components/ui/choice-select'
 import Link from 'next/link'
 import { useParams, usePathname, useRouter } from 'next/navigation'
 import { EventHeaderActions } from '@/components/events/event-actions'
@@ -18,7 +18,6 @@ import { ErrorState, LoadingState } from '@/components/states'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { formatEventRange } from '@/lib/format'
-import { cn } from '@/lib/utils'
 
 type Level = 'checkin' | 'manage'
 
@@ -36,6 +35,7 @@ const GROUPS: { label: string; items: { href: string; label: string; level: Leve
   {
     label: 'Audience',
     items: [
+      { href: '/tickets', label: 'Tickets and add-ons', level: 'manage' },
       { href: '/forms', label: 'Forms', level: 'manage' },
       { href: '/registrations', label: 'Registrations', level: 'checkin' },
       { href: '/attendance', label: 'Attendance', level: 'checkin' },
@@ -101,7 +101,7 @@ export default function EventWorkspaceLayout({ children }: { children: React.Rea
           />
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-headline-md truncate">{event.title}</h1>
+              <h1 className="text-headline-md break-words">{event.title}</h1>
               <Badge variant={EVENT_STATUS_VARIANT[event.effectiveStatus]}>
                 {EVENT_STATUS_LABELS[event.effectiveStatus]}
               </Badge>
@@ -110,7 +110,7 @@ export default function EventWorkspaceLayout({ children }: { children: React.Rea
               )}
               {event.moderationStatus === 'FLAGGED' && <Badge variant="warning">Under review</Badge>}
             </div>
-            <p className="text-muted-foreground mt-0.5 truncate text-[13px]">
+            <p className="text-muted-foreground mt-0.5 text-[13px]">
               {formatEventRange(event.startsAt, event.endsAt, event.timezone)}
               <span className="text-subtle-foreground"> · </span>
               {eventPlace(event)}
@@ -127,7 +127,7 @@ export default function EventWorkspaceLayout({ children }: { children: React.Rea
             )}
           </div>
         </div>
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
           <Button asChild variant="outline" size="sm">
             <Link href={previewHref(event)} target="_blank">
               {event.status === 'DRAFT' ? 'Preview' : 'Public page'} <ExternalLink />
@@ -136,53 +136,32 @@ export default function EventWorkspaceLayout({ children }: { children: React.Rea
           <EventHeaderActions event={event} />
         </div>
       </header>
-      <nav aria-label="Event sections" className="mt-5 mb-7 border-b">
-        <ul className="hidden items-end gap-x-5 overflow-x-auto md:flex">
+      <nav aria-label="Event sections" className="event-workspace-nav">
+        <ul className="event-workspace-groups">
           {groups.map((group) => (
-            <li key={group.label} className="shrink-0">
-              <p className="eyebrow text-subtle-foreground px-2">{group.label}</p>
-              <ul className="flex">
-                {group.items.map((item) => {
-                  const active = isActive(item.href)
-                  return (
-                    <li key={item.href}>
-                      <Link
-                        href={`${base}${item.href}`}
-                        aria-current={active ? 'page' : undefined}
-                        className={cn(
-                          'text-muted-foreground hover:text-foreground -mb-px inline-flex h-9 items-center border-b-2 border-transparent px-2 text-[13px] font-medium whitespace-nowrap',
-                          active && 'border-primary text-primary',
-                        )}
-                      >
-                        {item.label}
-                      </Link>
-                    </li>
-                  )
-                })}
+            <li key={group.label}>
+              <p className="eyebrow">{group.label}</p>
+              <ul>
+                {group.items.map((item) => (
+                  <li key={item.href}>
+                    <Link href={base + item.href} aria-current={isActive(item.href) ? 'page' : undefined}>
+                      {item.label}
+                    </Link>
+                  </li>
+                ))}
               </ul>
             </li>
           ))}
         </ul>
-        <div className="pb-3 md:hidden">
-          <label htmlFor="event-section" className="sr-only">
-            Event section
-          </label>
-          <Select
-            id="event-section"
+        <div className="event-workspace-picker">
+          <ChoiceSelect
+            label="Event section"
             value={current?.href ?? ''}
-            onChange={(changeEvent) => router.push(`${base}${changeEvent.target.value}`)}
-            className="border-input bg-card focus:border-ring h-10 w-full rounded-sm border px-3 text-base font-medium focus:outline-none sm:text-sm"
-          >
-            {groups.map((group) => (
-              <optgroup key={group.label} label={group.label}>
-                {group.items.map((item) => (
-                  <option key={item.href} value={item.href}>
-                    {item.label}
-                  </option>
-                ))}
-              </optgroup>
-            ))}
-          </Select>
+            options={groups.flatMap((group) =>
+              group.items.map((item) => ({ value: item.href, label: group.label + ' · ' + item.label })),
+            )}
+            onChange={(href) => router.push(base + href)}
+          />
         </div>
       </nav>
       {children}

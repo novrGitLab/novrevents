@@ -28,12 +28,14 @@ export function ticketArt(
   const status =
     event.status === 'CANCELLED'
       ? 'Event cancelled'
-      : !valid
-        ? 'Ticket void'
-        : checkIn
-          ? 'Checked in · ' +
-            format(checkIn.checkedInAt, { dateStyle: 'short', timeStyle: 'short' })
-          : 'Confirmed'
+      : ticket.status === 'SAMPLE'
+        ? 'Test • No entry'
+        : !valid
+          ? 'Ticket void'
+          : checkIn
+            ? 'Checked in · ' +
+              format(checkIn.checkedInAt, { dateStyle: 'short', timeStyle: 'short' })
+            : 'Confirmed'
   return ticketDesigns[ticket.ticketType.design](
     {
       title: event.title,

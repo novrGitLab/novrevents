@@ -1,5 +1,7 @@
 'use client'
 
+import { WorkspaceTable, WorkspaceCell } from '@/components/ui/workspace-table'
+
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Search, Send } from '@/components/ui/icons'
 import * as React from 'react'
@@ -534,8 +536,7 @@ function MessageLog({ eventId }: { eventId: string }) {
         <EmptyState compact title="No messages" description="Nothing matches these filters yet." />
       ) : (
         <>
-          <div className="bg-card overflow-x-auto rounded-lg border shadow-xs">
-            <table className="w-full min-w-[640px] text-sm">
+          <WorkspaceTable label="Email delivery history">
               <thead className="text-muted-foreground border-b text-left text-[11px] font-semibold tracking-[0.04em] uppercase">
                 <tr>
                   <th className="p-3 font-medium">Recipient</th>
@@ -547,9 +548,9 @@ function MessageLog({ eventId }: { eventId: string }) {
               <tbody className="divide-y">
                 {query.data.items.map((message) => (
                   <tr key={message.id} className="hover:bg-brand-soft/40">
-                    <td className="p-3 pl-4">{message.toEmail}</td>
-                    <td className="max-w-72 truncate p-3">{message.subject}</td>
-                    <td className="p-3">
+                    <WorkspaceCell label="Recipient" className="p-3 pl-4">{message.toEmail}</WorkspaceCell>
+                    <WorkspaceCell label="Subject" className="max-w-72 truncate p-3">{message.subject}</WorkspaceCell>
+                    <WorkspaceCell label="Status" className="p-3">
                       <Badge
                         variant={
                           message.status === 'FAILED' || message.status === 'BOUNCED'
@@ -562,15 +563,14 @@ function MessageLog({ eventId }: { eventId: string }) {
                       >
                         {enumLabel(message.status)}
                       </Badge>
-                    </td>
-                    <td className="text-muted-foreground p-3 whitespace-nowrap">
+                    </WorkspaceCell>
+                    <WorkspaceCell label="Time" className="text-muted-foreground p-3 whitespace-nowrap">
                       {formatDateTime(message.sentAt ?? message.createdAt)}
-                    </td>
+                    </WorkspaceCell>
                   </tr>
                 ))}
               </tbody>
-            </table>
-          </div>
+            </WorkspaceTable>
           <Pagination
             page={query.data.page}
             totalPages={query.data.totalPages}

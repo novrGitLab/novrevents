@@ -22,7 +22,7 @@ export default function EditEventPage() {
   }
 
   return (
-    <div className="grid gap-6 xl:grid-cols-[1fr_320px]">
+    <div className="grid min-w-0 grid-cols-1 gap-6">
       <EventForm
         key={event.updatedAt}
         event={event}

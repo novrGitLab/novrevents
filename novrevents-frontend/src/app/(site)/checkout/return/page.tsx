@@ -41,7 +41,7 @@ function Result() {
         {!valid
           ? 'Open your registration to check your ticket.'
           : testPaid
-            ? 'Paystack confirmed the test transaction. No money was collected and the reserved place has been released.'
+            ? 'Paystack confirmed the test transaction. A sample ticket PDF will be emailed to the registration address. The reserved place has been released.'
             : paid
               ? 'Your ticket is ready. Open the registration for the QR code and ticket download.'
               : review

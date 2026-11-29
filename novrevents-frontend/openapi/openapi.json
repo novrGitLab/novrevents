@@ -24537,6 +24537,18 @@
             "in": "query",
             "name": "scope",
             "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "agenda",
+                "wallet"
+              ]
+            },
+            "in": "query",
+            "name": "view",
+            "required": false
           }
         ],
         "security": [

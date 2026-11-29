@@ -12,7 +12,11 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/primitives'
 import { api, unwrap } from '@/lib/api/client'
 import { errorMessage } from '@/lib/api/errors'
 import { keys } from '@/lib/api/keys'
-import { TicketView } from './ticket-view'
+import { dateBadge } from '@/lib/format'
+import { Badge } from '@/components/ui/badge'
+import { REGISTRATION_STATUS_VARIANT } from '@/components/events/labels'
+import { ChevronDown } from '@/components/ui/icons'
+import { TicketView, registrationStatusLabel } from './ticket-view'
 
 /**
  * The signed-in user's registrations. `ticketsOnly` shows confirmed registrations with their QR
@@ -24,9 +28,13 @@ export function RegistrationList({ ticketsOnly }: { ticketsOnly: boolean }) {
   const queryClient = useQueryClient()
   const { confirm, dialog } = useConfirm()
   const query = useQuery({
-    queryKey: keys.myRegistrations({ scope, page }),
+    queryKey: keys.myRegistrations({ scope, page, ticketsOnly }),
     queryFn: () =>
-      unwrap(api.GET('/api/v1/me/registrations', { params: { query: { scope, page, pageSize: 10 } } })),
+      unwrap(
+        api.GET('/api/v1/me/registrations', {
+          params: { query: { scope, page, pageSize: 10, view: ticketsOnly ? 'wallet' : undefined } },
+        }),
+      ),
   })
   const cancel = useMutation({
     mutationFn: (id: string) =>
@@ -38,7 +46,7 @@ export function RegistrationList({ ticketsOnly }: { ticketsOnly: boolean }) {
     onError: (error) => toast.error(errorMessage(error)),
   })
 
-  const items = (query.data?.items ?? []).filter((item) => !ticketsOnly || item.status === 'CONFIRMED')
+  const items = query.data?.items ?? []
 
   return (
     <>
@@ -72,28 +80,65 @@ export function RegistrationList({ ticketsOnly }: { ticketsOnly: boolean }) {
             }
           />
         ) : (
-          items.map((registration) => (
-            <TicketView
-              key={registration.id}
-              registration={registration}
-              ticketBase={`/api/v1/me/registrations/${registration.id}/ticket`}
-              cancelling={cancel.isPending && cancel.variables === registration.id}
-              onCancel={() =>
-                confirm(
-                  {
-                    title: 'Cancel this registration?',
-                    description: `Your ticket for ${registration.event.title} will stop working and your place will be released.`,
-                    confirmLabel: 'Cancel registration',
-                    destructive: true,
-                  },
-                  () => cancel.mutateAsync(registration.id),
-                )
-              }
-            />
-          ))
+          items.map((registration, index) => {
+            const stamp = dateBadge(registration.event.startsAt, registration.event.timezone)
+            return (
+              <details
+                className="wallet-item"
+                key={registration.id}
+                open={index === 0 && scope === 'upcoming'}
+              >
+                <summary>
+                  <span className="wallet-date">
+                    <b>{stamp.day}</b>
+                    <span>{stamp.month}</span>
+                  </span>
+                  <span className="wallet-event">
+                    <strong>{registration.event.title}</strong>
+                    <small>
+                      {registration.ticketType.name} · {registration.event.whereText}
+                    </small>
+                  </span>
+                  <Badge
+                    variant={
+                      registration.testPaymentVerified
+                        ? 'secondary'
+                        : REGISTRATION_STATUS_VARIANT[registration.status]
+                    }
+                  >
+                    {registrationStatusLabel(registration)}
+                  </Badge>
+                  <ChevronDown aria-hidden className="wallet-chevron size-4" />
+                </summary>
+                <div className="wallet-content">
+                  <TicketView
+                    registration={registration}
+                    ticketBase={`/api/v1/me/registrations/${registration.id}/ticket`}
+                    cancelling={cancel.isPending && cancel.variables === registration.id}
+                    onCancel={() =>
+                      confirm(
+                        {
+                          title: 'Cancel this registration?',
+                          description: `Your ticket for ${registration.event.title} will stop working and your place will be released.`,
+                          confirmLabel: 'Cancel registration',
+                          destructive: true,
+                        },
+                        () => cancel.mutateAsync(registration.id),
+                      )
+                    }
+                  />
+                </div>
+              </details>
+            )
+          })
         )}
         {query.data && (
-          <Pagination page={query.data.page} totalPages={query.data.totalPages} onPage={setPage} />
+          <Pagination
+            page={query.data.page}
+            totalPages={query.data.totalPages}
+            total={query.data.total}
+            onPage={setPage}
+          />
         )}
       </div>
       {dialog}

@@ -9,9 +9,9 @@ export default function EventFormsPage() {
     <>
       <p className="text-muted-foreground mb-4 text-sm">
         Registration, speaker, volunteer, judge, sponsorship, workshop and feedback forms for this event.
-        Invitations sent from Messages link to these forms.
+        Invitations sent from Communications link to these forms.
       </p>
-      <FormList eventId={event.id} />
+      <FormList eventId={event.id} registrationFormId={event.registrationFormId} />
     </>
   )
 }
