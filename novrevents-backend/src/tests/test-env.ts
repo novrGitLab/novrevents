@@ -7,7 +7,7 @@
  */
 export const TEST_DATABASE_URL =
   process.env.TEST_DATABASE_URL ??
-  'postgresql://novr:novr_dev_password@localhost:5432/novrevents_test'
+  'postgresql://novr:novr_dev_password@localhost:5435/novrevents_test'
 
 export function assertTestDatabase(url: string): void {
   const name = new URL(url).pathname.replace(/^\//, '')
