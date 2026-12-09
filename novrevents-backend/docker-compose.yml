@@ -13,7 +13,7 @@ services:
       POSTGRES_PASSWORD: novr_dev_password
       POSTGRES_DB: novrevents
     ports:
-      - '127.0.0.1:5432:5432'
+      - '127.0.0.1:5435:5432'
     volumes:
       - novrevents_pgdata:/var/lib/postgresql/data
       - ./docker/initdb:/docker-entrypoint-initdb.d:ro

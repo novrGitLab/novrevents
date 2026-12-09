@@ -1,3 +1,4 @@
+import { importedListingSchema } from '../collector/collector.routes.js'
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod'
 import { z } from 'zod'
 import {
@@ -38,7 +39,9 @@ export const discoveryRoutes: FastifyPluginAsyncZod = async (app) => {
           'Lists public, published events. Filter by discovery mode (scope), date, location, category, format (mode), price, ' +
           'organiser, registration availability and event type; sort and paginate.',
         querystring: discoveryQuery,
-        response: responses({ 200: paginated(eventSummarySchema) }),
+        response: responses({
+          200: paginated(z.union([eventSummarySchema, importedListingSchema])),
+        }),
       },
     },
     async (request) => {

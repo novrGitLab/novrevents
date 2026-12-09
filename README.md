@@ -26,3 +26,5 @@ is in `novrevents-frontend/docs/`). Vercel uses root directory `novrevents-front
 directory `novrevents-backend` with config file `/novrevents-backend/railway.json`.
 
 © Cybernovr. All rights reserved.
+
+Collector imports: see [Events integration and rollout](novrevents-backend/docs/COLLECTOR-INTEGRATION.md).

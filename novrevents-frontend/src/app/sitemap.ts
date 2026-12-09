@@ -21,7 +21,7 @@ async function publicEvents(): Promise<Listing['items']> {
       )
       if (!response.ok) break
       const data = (await response.json()) as Listing
-      items.push(...data.items)
+      items.push(...data.items.filter(event => typeof event.slug==='string' && !event.slug.startsWith('external-')))
       if (page >= data.totalPages) break
     }
   } catch {

@@ -1,3 +1,4 @@
+import { enqueueCollectorImport } from '../modules/collector/collector.service.js'
 import type { FastifyBaseLogger } from 'fastify'
 import { env } from '../config/env.js'
 import { flushOutbox } from '../modules/communications/outbox.js'
@@ -18,6 +19,7 @@ export function startWorker(logger: FastifyBaseLogger): () => Promise<void> {
 
   const tick = async () => {
     try {
+      await enqueueCollectorImport()
       await runDueJobs({ logger })
       await flushOutbox()
       if (Date.now() - lastMaintenance > MAINTENANCE_INTERVAL_MS) {

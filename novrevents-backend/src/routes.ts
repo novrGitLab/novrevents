@@ -1,3 +1,5 @@
+import {sourceAdminRoutes} from './modules/collector/source-admin.routes.js'
+import { collectorRoutes } from './modules/collector/collector.routes.js'
 import { writingRoutes } from './modules/events/writing.routes.js'
 import { paymentRoutes } from './modules/payments/paystack.js'
 import { googleRoutes } from './modules/auth/google.js'
@@ -32,6 +34,8 @@ import { taskRoutes } from './modules/tasks/task.routes.js'
 
 /** Everything under `/api/v1`. Each domain module registers its own routes. */
 export const apiRoutes: FastifyPluginAsyncZod = async (app) => {
+  await app.register(sourceAdminRoutes)
+  await app.register(collectorRoutes)
   await app.register(systemRoutes)
   await app.register(authRoutes)
   await app.register(settlementRoutes)

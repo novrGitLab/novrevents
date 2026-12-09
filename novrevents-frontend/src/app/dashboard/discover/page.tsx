@@ -1,5 +1,7 @@
 'use client'
 
+
+
 import * as React from 'react'
 import { DiscoverView } from '@/components/events/discover-view'
 import { LoadingState } from '@/components/states'

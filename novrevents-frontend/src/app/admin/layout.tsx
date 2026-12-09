@@ -39,6 +39,7 @@ const groups: NavGroup[] = [
     label: 'Platform',
     items: [
       { href: '/admin/audit-logs', label: 'Audit logs', icon: ScrollText },
+      { href: '/admin/sources', label: 'Collection sources', icon: Settings },
       { href: '/admin/settings', label: 'Configuration', icon: Settings },
     ],
   },
