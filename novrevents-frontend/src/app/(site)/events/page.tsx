@@ -1,3 +1,4 @@
+import { ImportedEvents } from '@/components/events/imported-events'
 import * as React from 'react'
 import { CollectionIndex } from '@/components/marketing/collection-index'
 import { DiscoverView } from '@/components/events/discover-view'
@@ -12,7 +13,7 @@ export default function ExplorePage() {
         </div>
       }
     >
-      <DiscoverView variant="public" />
+      <DiscoverView variant="public" /><ImportedEvents />
       <CollectionIndex />
     </React.Suspense>
   )

@@ -1381,3 +1381,26 @@ enum SupportStatus {
   CONTACTED
   CLOSED
 }
+
+/// Public organizer listings; no platform ownership, registration or ticket sales.
+model ImportedEvent {
+ id String @id @default(uuid(7)) @db.Uuid
+ identity String @unique
+ sourceId String @map("source_id")
+ sourceUrl String @map("source_url")
+ title String
+ description String @default("")
+ startsAt DateTime @map("starts_at") @db.Timestamptz(3)
+ endsAt DateTime? @map("ends_at") @db.Timestamptz(3)
+ datePrecision String @map("date_precision")
+ city String?
+ region String?
+ country String
+ venue String?
+ organizer String?
+ lastSeenAt DateTime @default(now()) @map("last_seen_at") @db.Timestamptz(3)
+ createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+ updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+ @@index([startsAt])
+ @@map("imported_events")
+}

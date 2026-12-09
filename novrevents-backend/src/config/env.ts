@@ -25,6 +25,12 @@ const schema = z
       .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
       .default('info'),
 
+    NOVR_COLLECTION_ENABLED: flag(false),
+    NOVR_COLLECTION_BASE_URL: z.url().optional(),
+    NOVR_COLLECTION_ENTITY_CODE: z.literal('events').default('events'),
+    NOVR_COLLECTION_KEY_ID: z.string().min(1).optional(),
+    NOVR_COLLECTION_API_KEY: z.string().min(1).optional(),
+    NOVR_COLLECTION_INTERVAL_HOURS: z.coerce.number().int().min(1).max(168).default(6),
     DATABASE_URL: z.string().min(1, 'DATABASE_URL is required'),
 
     APP_URL: z.url().default('http://localhost:3100'),
@@ -74,6 +80,12 @@ const schema = z
     API_DOCS_ENABLED: flag(false),
   })
   .superRefine((value, ctx) => {
+    if(value.NOVR_COLLECTION_ENABLED){
+      for(const key of ['NOVR_COLLECTION_BASE_URL','NOVR_COLLECTION_KEY_ID','NOVR_COLLECTION_API_KEY'] as const){
+        if(!value[key])ctx.addIssue({code:'custom',path:[key],message:'Required when collector import is enabled'})
+      }
+    }
+
     if (value.PAYSTACK_SECRET_KEY || value.PAYSTACK_PUBLIC_KEY) {
       for (const [field, prefix] of [
         ['PAYSTACK_PUBLIC_KEY', 'pk'],
