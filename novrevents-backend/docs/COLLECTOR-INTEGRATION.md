@@ -27,3 +27,7 @@ Disable NOVR_COLLECTION_ENABLED and deploy the prior app revision; leave the add
 ## Primary discovery list
 
 GET /api/v1/public/events now merges native and imported summaries before pagination, using one total and stable global sorting. ImportedEventSummary is an explicit alternative in the API contract; it retains source attribution and nullable dates without fabricating native tickets, ownership or a detail page. Native-only sitemap entries are preserved. The first Upcoming list renders both card kinds, and the separate imported section has been removed from public and dashboard discovery. Unknown type, format, price, category and on-platform registration facts do not satisfy those filters.
+
+## Admin source management
+
+/admin/sources lists this application's collector sources and supports create, edit, disable and delete. All requests go through admin-only backend endpoints; browser requests never carry collector keys. Advanced mappings, metadata and query parameters are JSON. Deletion removes a source from future collection runs and does not erase previously imported events. Deploy the collector DELETE /v1/sources/:sourceId endpoint first. The application key must have sources:read and sources:write; the existing Events read/run-only production key needs this additional scope at rollout. Keep provider credentials attached by ID; do not paste provider keys into source configuration.
