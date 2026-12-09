@@ -9,8 +9,7 @@ export function ImportedEventCard({ event }: { event: ImportedSummary }) {
   }).format(new Date(event.startsAt))
   return (
     <article className="bg-card rounded-lg border p-6">
-      <p className="text-muted-foreground text-sm">Externally hosted</p>
-      <h3 className="mt-2 text-xl font-medium">
+      <h3 className="text-xl font-medium">
         <a href={event.sourceUrl} target="_blank" rel="noopener noreferrer" className="hover:underline">
           {event.title}
         </a>
