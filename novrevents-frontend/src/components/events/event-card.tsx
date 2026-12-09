@@ -1,5 +1,6 @@
 'use client'
 
+import { ImportedEventCard, type ImportedSummary } from './imported-events'
 import { useQuery } from '@tanstack/react-query'
 import { Globe, MapPin } from '@/components/ui/icons'
 import { EventPrice } from '@/components/events/event-price'
@@ -149,7 +150,16 @@ export function useSavedEventIds() {
 
 /** Compact row used in date-grouped lists: time, title, organiser, place, availability, cover. */
 /** `href` overrides the public event page, e.g. to open the in-app preview from the dashboard. */
-export function EventRow({ event, saved, href }: { event: EventSummary; saved: boolean; href?: string }) {
+export function EventRow({
+  event,
+  saved,
+  href,
+}: {
+  event: EventSummary | ImportedSummary
+  saved: boolean
+  href?: string
+}) {
+  if ('sourceUrl' in event) return <ImportedEventCard event={event} />
   return (
     <article className="group hover:bg-card relative -mx-3 flex gap-4 rounded-lg px-3 py-3 transition-colors sm:gap-5">
       <div className="min-w-0 flex-1">
@@ -201,12 +211,13 @@ export function EventCard({
   className,
   href,
 }: {
-  event: EventSummary
+  event: EventSummary | ImportedSummary
   saved?: boolean
   className?: string
   /** Overrides the public event page, e.g. to open the in-app preview from the dashboard. */
   href?: string
 }) {
+  if ('sourceUrl' in event) return <ImportedEventCard event={event} />
   const badge = dateBadge(event.startsAt, event.timezone)
   return (
     <article
@@ -216,7 +227,11 @@ export function EventCard({
       )}
     >
       <div className="relative">
-        <EventCover event={event} sizes="(min-width: 1024px) 380px, 100vw" className="aspect-[16/9] border-b" />
+        <EventCover
+          event={event}
+          sizes="(min-width: 1024px) 380px, 100vw"
+          className="aspect-[16/9] border-b"
+        />
         <span className="bg-card text-foreground absolute top-3 left-3 rounded-sm border px-2 py-0.5 text-[11px] font-medium">
           {EVENT_TYPE_LABELS[event.eventType]}
         </span>

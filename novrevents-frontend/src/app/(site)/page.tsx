@@ -1,4 +1,3 @@
-import { ImportedEvents } from '@/components/events/imported-events'
 import type { Metadata } from 'next'
 import { CollectionIndex } from '@/components/marketing/collection-index'
 import { Hero } from '@/components/marketing/hero'
@@ -13,5 +12,5 @@ export const metadata: Metadata = {
 }
 
 export default function HomePage() {
-  return <><Hero /><Upcoming /><ImportedEvents /><CollectionIndex /><HostingSpread /></>
+  return <><Hero /><Upcoming /><CollectionIndex /><HostingSpread /></>
 }

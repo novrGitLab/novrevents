@@ -5,21 +5,25 @@ import { requireAdmin } from '../../middleware/auth.js'
 import { responses, secured } from '../../lib/http.js'
 import { enqueueCollectorImport } from './collector.service.js'
 
-const listing = z.object({
-  id: z.string(),
-  title: z.string(),
-  description: z.string(),
-  sourceUrl: z.string(),
-  sourceId: z.string(),
-  startsAt: z.date(),
-  endsAt: z.date().nullable(),
-  datePrecision: z.string(),
-  city: z.string().nullable(),
-  region: z.string().nullable(),
-  country: z.string(),
-  venue: z.string().nullable(),
-  organizer: z.string().nullable(),
-})
+export const importedListingSchema = z
+  .object({
+    external: z.literal(true),
+    slug: z.string(),
+    id: z.string(),
+    title: z.string(),
+    description: z.string(),
+    sourceUrl: z.string(),
+    sourceId: z.string(),
+    startsAt: z.date(),
+    endsAt: z.date().nullable(),
+    datePrecision: z.string(),
+    city: z.string().nullable(),
+    region: z.string().nullable(),
+    country: z.string(),
+    venue: z.string().nullable(),
+    organizer: z.string().nullable(),
+  })
+  .meta({ id: 'ImportedEventSummary' })
 export const collectorRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
     '/public/imported-events',
@@ -33,7 +37,9 @@ export const collectorRoutes: FastifyPluginAsyncZod = async (app) => {
           q: z.string().max(200).optional(),
           location: z.string().max(200).optional(),
         }),
-        response: responses({ 200: z.object({ items: z.array(listing), total: z.number() }) }),
+        response: responses({
+          200: z.object({ items: z.array(importedListingSchema), total: z.number() }),
+        }),
       },
     },
     async (request) => {
@@ -60,7 +66,10 @@ export const collectorRoutes: FastifyPluginAsyncZod = async (app) => {
         }),
         prisma.importedEvent.count({ where }),
       ])
-      return { items, total }
+      return {
+        items: items.map((i) => ({ ...i, external: true as const, slug: 'external-' + i.id })),
+        total,
+      }
     },
   )
   app.post(

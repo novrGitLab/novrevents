@@ -76,6 +76,78 @@
           "ok"
         ]
       },
+      "ImportedEventSummaryInput": {
+        "type": "object",
+        "properties": {
+          "external": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "slug": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "sourceUrl": {
+            "type": "string"
+          },
+          "sourceId": {
+            "type": "string"
+          },
+          "startsAt": {},
+          "endsAt": {
+            "nullable": true
+          },
+          "datePrecision": {
+            "type": "string"
+          },
+          "city": {
+            "nullable": true,
+            "type": "string"
+          },
+          "region": {
+            "nullable": true,
+            "type": "string"
+          },
+          "country": {
+            "type": "string"
+          },
+          "venue": {
+            "nullable": true,
+            "type": "string"
+          },
+          "organizer": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "external",
+          "slug",
+          "id",
+          "title",
+          "description",
+          "sourceUrl",
+          "sourceId",
+          "startsAt",
+          "endsAt",
+          "datePrecision",
+          "city",
+          "region",
+          "country",
+          "venue",
+          "organizer"
+        ]
+      },
       "SessionUserInput": {
         "type": "object",
         "properties": {
@@ -5319,6 +5391,84 @@
         },
         "required": [
           "ok"
+        ],
+        "additionalProperties": false
+      },
+      "ImportedEventSummary": {
+        "type": "object",
+        "properties": {
+          "external": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "slug": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "sourceUrl": {
+            "type": "string"
+          },
+          "sourceId": {
+            "type": "string"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time"
+          },
+          "datePrecision": {
+            "type": "string"
+          },
+          "city": {
+            "nullable": true,
+            "type": "string"
+          },
+          "region": {
+            "nullable": true,
+            "type": "string"
+          },
+          "country": {
+            "type": "string"
+          },
+          "venue": {
+            "nullable": true,
+            "type": "string"
+          },
+          "organizer": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "external",
+          "slug",
+          "id",
+          "title",
+          "description",
+          "sourceUrl",
+          "sourceId",
+          "startsAt",
+          "endsAt",
+          "datePrecision",
+          "city",
+          "region",
+          "country",
+          "venue",
+          "organizer"
         ],
         "additionalProperties": false
       },
@@ -10910,71 +11060,7 @@
                     "items": {
                       "type": "array",
                       "items": {
-                        "type": "object",
-                        "properties": {
-                          "id": {
-                            "type": "string"
-                          },
-                          "title": {
-                            "type": "string"
-                          },
-                          "description": {
-                            "type": "string"
-                          },
-                          "sourceUrl": {
-                            "type": "string"
-                          },
-                          "sourceId": {
-                            "type": "string"
-                          },
-                          "startsAt": {
-                            "type": "string",
-                            "format": "date-time"
-                          },
-                          "endsAt": {
-                            "nullable": true,
-                            "type": "string",
-                            "format": "date-time"
-                          },
-                          "datePrecision": {
-                            "type": "string"
-                          },
-                          "city": {
-                            "nullable": true,
-                            "type": "string"
-                          },
-                          "region": {
-                            "nullable": true,
-                            "type": "string"
-                          },
-                          "country": {
-                            "type": "string"
-                          },
-                          "venue": {
-                            "nullable": true,
-                            "type": "string"
-                          },
-                          "organizer": {
-                            "nullable": true,
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "id",
-                          "title",
-                          "description",
-                          "sourceUrl",
-                          "sourceId",
-                          "startsAt",
-                          "endsAt",
-                          "datePrecision",
-                          "city",
-                          "region",
-                          "country",
-                          "venue",
-                          "organizer"
-                        ],
-                        "additionalProperties": false
+                        "$ref": "#/components/schemas/ImportedEventSummary"
                       }
                     },
                     "total": {
@@ -18741,7 +18827,14 @@
                     "items": {
                       "type": "array",
                       "items": {
-                        "$ref": "#/components/schemas/EventSummary"
+                        "anyOf": [
+                          {
+                            "$ref": "#/components/schemas/EventSummary"
+                          },
+                          {
+                            "$ref": "#/components/schemas/ImportedEventSummary"
+                          }
+                        ]
                       }
                     },
                     "page": {

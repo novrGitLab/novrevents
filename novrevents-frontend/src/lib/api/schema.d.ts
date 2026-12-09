@@ -33,23 +33,7 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            items: {
-                                id: string;
-                                title: string;
-                                description: string;
-                                sourceUrl: string;
-                                sourceId: string;
-                                /** Format: date-time */
-                                startsAt: string;
-                                /** Format: date-time */
-                                endsAt: string | null;
-                                datePrecision: string;
-                                city: string | null;
-                                region: string | null;
-                                country: string;
-                                venue: string | null;
-                                organizer: string | null;
-                            }[];
+                            items: components["schemas"]["ImportedEventSummary"][];
                             total: number;
                         };
                     };
@@ -5701,7 +5685,7 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            items: components["schemas"]["EventSummary"][];
+                            items: (components["schemas"]["EventSummary"] | components["schemas"]["ImportedEventSummary"])[];
                             page: number;
                             pageSize: number;
                             total: number;
@@ -12953,6 +12937,24 @@ export interface components {
             /** @enum {boolean} */
             ok: true;
         };
+        ImportedEventSummaryInput: {
+            /** @enum {boolean} */
+            external: true;
+            slug: string;
+            id: string;
+            title: string;
+            description: string;
+            sourceUrl: string;
+            sourceId: string;
+            startsAt: unknown;
+            endsAt: unknown;
+            datePrecision: string;
+            city: string | null;
+            region: string | null;
+            country: string;
+            venue: string | null;
+            organizer: string | null;
+        };
         SessionUserInput: {
             /** Format: uuid */
             id: string;
@@ -14146,6 +14148,26 @@ export interface components {
         Ok: {
             /** @enum {boolean} */
             ok: true;
+        };
+        ImportedEventSummary: {
+            /** @enum {boolean} */
+            external: true;
+            slug: string;
+            id: string;
+            title: string;
+            description: string;
+            sourceUrl: string;
+            sourceId: string;
+            /** Format: date-time */
+            startsAt: string;
+            /** Format: date-time */
+            endsAt: string | null;
+            datePrecision: string;
+            city: string | null;
+            region: string | null;
+            country: string;
+            venue: string | null;
+            organizer: string | null;
         };
         SessionUser: {
             /** Format: uuid */

@@ -120,20 +120,107 @@ export function buildDiscoveryWhere(query: DiscoveryQuery, now: Date): Prisma.Ev
   return { AND: filters }
 }
 
+/** Unknown format, price, category and registration facts must not satisfy filters. */
+export function importedDiscoveryWhere(
+  query: DiscoveryQuery,
+  now: Date,
+): Prisma.ImportedEventWhereInput {
+  const excluded =
+    query.scope === 'general' ||
+    query.timeframe === 'past' ||
+    query.category ||
+    query.type ||
+    query.mode ||
+    query.price ||
+    query.organizer ||
+    query.organization ||
+    query.registration === 'open'
+  if (excluded) return { id: { in: [] } }
+  const and: Prisma.ImportedEventWhereInput[] = [
+    { startsAt: { gte: now } },
+    { lastSeenAt: { gte: new Date(now.getTime() - 7 * 86400000) } },
+  ]
+  if (query.q)
+    and.push({
+      OR: [
+        { title: contains(query.q) },
+        { description: contains(query.q) },
+        { organizer: contains(query.q) },
+        { city: contains(query.q) },
+      ],
+    })
+  if (query.location)
+    and.push({
+      OR: [
+        { city: contains(query.location) },
+        { region: contains(query.location) },
+        { country: contains(query.location) },
+        { venue: contains(query.location) },
+      ],
+    })
+  if (query.from)
+    and.push({
+      OR: [
+        { endsAt: { gte: new Date(query.from) } },
+        { endsAt: null, startsAt: { gte: new Date(query.from) } },
+      ],
+    })
+  if (query.to) and.push({ startsAt: { lte: new Date(query.to + 'T23:59:59.999Z') } })
+  return { AND: and }
+}
+
 export async function searchEvents(query: DiscoveryQuery) {
-  const now = new Date()
-  const where = buildDiscoveryWhere(query, now)
-  const [events, total] = await Promise.all([
+  const now = new Date(),
+    where = buildDiscoveryWhere(query, now),
+    externalWhere = importedDiscoveryWhere(query, now)
+  const end = query.page * query.pageSize
+  const [events, totalNative, imports, totalImported] = await Promise.all([
     prisma.event.findMany({
       where,
       orderBy: SORT[query.sort],
-      skip: (query.page - 1) * query.pageSize,
-      take: query.pageSize,
+      take: end,
       include: eventCardInclude,
     }),
     prisma.event.count({ where }),
+    prisma.importedEvent.findMany({
+      where: externalWhere,
+      orderBy:
+        query.sort === 'newest'
+          ? [{ createdAt: 'desc' }, { id: 'asc' }]
+          : [{ startsAt: query.sort === 'latest' ? 'desc' : 'asc' }, { id: 'asc' }],
+      take: end,
+    }),
+    prisma.importedEvent.count({ where: externalWhere }),
   ])
-  return { items: events.map((event) => toEventSummary(event, now)), total }
+  const entries = [
+    ...events.map((e) => ({
+      item: toEventSummary(e, now),
+      start: e.startsAt.getTime(),
+      created: e.publishedAt?.getTime() ?? 0,
+      popularity: e.registeredCount,
+    })),
+    ...imports.map((e) => ({
+      item: { ...e, external: true as const, slug: 'external-' + e.id },
+      start: e.startsAt.getTime(),
+      created: e.createdAt.getTime(),
+      popularity: 0,
+    })),
+  ]
+  entries.sort((a, b) => {
+    const order =
+      query.sort === 'newest'
+        ? b.created - a.created
+        : query.sort === 'latest'
+          ? b.start - a.start
+          : query.sort === 'popular'
+            ? b.popularity - a.popularity || a.start - b.start
+            : a.start - b.start
+    return order || a.item.id.localeCompare(b.item.id)
+  })
+  return {
+    items: entries.slice(end - query.pageSize, end).map((e) => e.item),
+    total: totalNative + totalImported,
+  }
 }
 
 export async function listCategories() {
@@ -238,7 +325,10 @@ export async function getEventPage(slug: string, viewerId: string | null, key: s
       id: type.id,
       name: type.name,
       description: type.description,
-      pricingReady: ticketPriceReady(event.isPaid || ticketTypes.some(t=>t.priceKobo > 0),type),
+      pricingReady: ticketPriceReady(
+        event.isPaid || ticketTypes.some((t) => t.priceKobo > 0),
+        type,
+      ),
       available: type.capacity === null || type.registeredCount < type.capacity,
     })),
     viewer: {

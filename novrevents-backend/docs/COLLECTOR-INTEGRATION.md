@@ -23,3 +23,7 @@ The client bounds HTTP requests and run polling, pages through all results, reje
 ## Rollback
 
 Disable NOVR_COLLECTION_ENABLED and deploy the prior app revision; leave the additive table/migration in place. Existing native Events records and collector/Pulse credentials are unaffected. Do not reset or restore the entire Events database to undo imported listings.
+
+## Primary discovery list
+
+GET /api/v1/public/events now merges native and imported summaries before pagination, using one total and stable global sorting. ImportedEventSummary is an explicit alternative in the API contract; it retains source attribution and nullable dates without fabricating native tickets, ownership or a detail page. Native-only sitemap entries are preserved. The first Upcoming list renders both card kinds, and the separate imported section has been removed from public and dashboard discovery. Unknown type, format, price, category and on-platform registration facts do not satisfy those filters.

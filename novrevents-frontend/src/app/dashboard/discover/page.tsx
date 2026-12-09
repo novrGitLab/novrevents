@@ -1,6 +1,5 @@
 'use client'
 
-import { ImportedEvents } from '@/components/events/imported-events'
 
 
 import * as React from 'react'
@@ -11,7 +10,7 @@ import { LoadingState } from '@/components/states'
 export default function DashboardDiscoverPage() {
   return (
     <React.Suspense fallback={<LoadingState rows={4} />}>
-      <DiscoverView variant="app" /><ImportedEvents />
+      <DiscoverView variant="app" />
     </React.Suspense>
   )
 }

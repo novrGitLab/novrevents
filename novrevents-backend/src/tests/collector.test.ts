@@ -7,7 +7,7 @@ import {
   pullCollector,
   storeImportedEvents,
 } from '../modules/collector/collector.service.js'
-import { createTestApp } from './helpers.js'
+import { createTestApp,createUser,createPublishedEvent } from './helpers.js'
 const future = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10)
 const item = {
   kind: 'event',
@@ -143,4 +143,21 @@ it('schedules once per interval even after queue completion releases its dedupe 
     env.NOVR_COLLECTION_ENABLED = previous
     await prisma.job.deleteMany({ where: { type: 'collector.import' } })
   }
+})
+
+it('includes imported events in the first discovery count, sorting, pagination and location filters',async()=>{
+ const app=await createTestApp()
+ try{
+  const user=await createUser(app)
+  const native=await createPublishedEvent(user,{title:'Unified directory native',city:'Kano',startsAt:new Date(Date.now()+40*86400000).toISOString(),endsAt:new Date(Date.now()+41*86400000).toISOString()})
+  await storeImportedEvents([{...item,title:'Unified directory imported'}])
+  const request=(suffix='')=>app.inject({method:'GET',url:'/api/v1/public/events?q=Unified%20directory'+suffix})
+  const first=(await request('&pageSize=1')).json()
+  expect(first.total).toBe(2);expect(first.items).toHaveLength(1);expect(first.items[0].external).toBe(true)
+  const second=(await request('&pageSize=1&page=2')).json();expect(second.items[0].id).toBe(native.id)
+  expect((await request('&sort=latest&pageSize=1')).json().items[0].id).toBe(native.id)
+  expect((await request('&location=Kano')).json().total).toBe(2)
+  expect((await request('&location=Lagos')).json().total).toBe(0)
+  expect((await request('&registration=open')).json().items.some((e:{external?:boolean})=>e.external)).toBe(false)
+ }finally{await app.close();await prisma.importedEvent.deleteMany()}
 })
